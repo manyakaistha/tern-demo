@@ -1,0 +1,385 @@
+{
+  "_generated_by": "tools/compute_ground_truth.py",
+  "phase1_rev_a": {
+    "compliance_findings": {
+      "V-A": [
+        {
+          "clause": "3.2.A",
+          "offered": "available at additional cost",
+          "param": "factory_witness_test",
+          "req_id": "R-08",
+          "required": "owner witness test, 2 attendees",
+          "severity": "MINOR_CLARIFICATION"
+        }
+      ],
+      "V-B": [
+        {
+          "clause": "2.2.B",
+          "offered": 65,
+          "param": "interrupting_rating_kA_480V",
+          "req_id": "R-02",
+          "required": 100,
+          "severity": "CRITICAL_NON_COMPLIANCE"
+        }
+      ],
+      "V-C": [
+        {
+          "clause": "2.6.B",
+          "offered": "ANSI 49 medium light gray",
+          "param": "finish",
+          "req_id": "R-09",
+          "required": "ANSI 61 light gray",
+          "severity": "MINOR_CLARIFICATION"
+        }
+      ]
+    },
+    "excluded_from_leveling": [
+      {
+        "reason": "NO_BID",
+        "vendor_id": "V-D"
+      },
+      {
+        "reason": "NOT_PREQUALIFIED",
+        "vendor_id": "V-X"
+      }
+    ],
+    "expected_hitl": [
+      {
+        "also": "EVIDENCE_CONFLICT (cover email 'per plans and specs' vs data sheet 65kAIC)",
+        "req_id": "R-02",
+        "trigger_type": "CRITICAL_NON_COMPLIANCE",
+        "vendor_id": "V-B"
+      },
+      {
+        "auto_action": "in-thread clarification (pre-approved envelope)",
+        "delta_usd": 54000,
+        "trigger_type": "VENDOR_ARITHMETIC_DISCREPANCY",
+        "vendor_id": "V-A"
+      }
+    ],
+    "leveling": {
+      "V-A": {
+        "adder_total": 122300,
+        "adders": {
+          "factory_witness_test": 18600,
+          "freight_to_jobsite": 38500,
+          "rigging_offload_set": 24000,
+          "seismic_cert_anchoring": 41200
+        },
+        "arithmetic_discrepancy": 54000,
+        "leveled_total": 1304700,
+        "line_item_sum": 1182400,
+        "printed_total": 1128400,
+        "rev": "A",
+        "scope_status": {
+          "factory_witness_test": "EXCLUDED",
+          "freight_to_jobsite": "EXCLUDED",
+          "rigging_offload_set": "EXCLUDED",
+          "seismic_cert_anchoring": "EXCLUDED",
+          "startup_field_service": "INCLUDED_PRICED"
+        },
+        "vendor_id": "V-A"
+      },
+      "V-B": {
+        "adder_total": 24000,
+        "adders": {
+          "rigging_offload_set": 24000
+        },
+        "arithmetic_discrepancy": 0,
+        "leveled_total": 1265750,
+        "line_item_sum": 1241750,
+        "printed_total": 1241750,
+        "rev": "A",
+        "scope_status": {
+          "factory_witness_test": "INCLUDED_ZERO",
+          "freight_to_jobsite": "INCLUDED_ZERO",
+          "rigging_offload_set": "EXCLUDED",
+          "seismic_cert_anchoring": "INCLUDED_PRICED",
+          "startup_field_service": "INCLUDED_PRICED"
+        },
+        "vendor_id": "V-B"
+      },
+      "V-C": {
+        "adder_total": 0,
+        "adders": {},
+        "arithmetic_discrepancy": 0,
+        "leveled_total": 1329000,
+        "line_item_sum": 1329000,
+        "printed_total": 1329000,
+        "rev": "A",
+        "scope_status": {
+          "factory_witness_test": "INCLUDED_ZERO",
+          "freight_to_jobsite": "INCLUDED_ZERO",
+          "rigging_offload_set": "INCLUDED_ZERO",
+          "seismic_cert_anchoring": "INCLUDED_ZERO",
+          "startup_field_service": "INCLUDED_ZERO"
+        },
+        "vendor_id": "V-C"
+      }
+    },
+    "ranking_by_face_value": [
+      "V-A",
+      "V-B",
+      "V-C"
+    ],
+    "ranking_by_leveled_total": [
+      "V-B",
+      "V-A",
+      "V-C"
+    ]
+  },
+  "phase2_after_rev_b": {
+    "compliance_findings": {
+      "V-A": [
+        {
+          "clause": "3.2.A",
+          "offered": "available at additional cost",
+          "param": "factory_witness_test",
+          "req_id": "R-08",
+          "required": "owner witness test, 2 attendees",
+          "severity": "MINOR_CLARIFICATION"
+        }
+      ],
+      "V-B": [],
+      "V-C": [
+        {
+          "clause": "2.6.B",
+          "offered": "ANSI 49 medium light gray",
+          "param": "finish",
+          "req_id": "R-09",
+          "required": "ANSI 61 light gray",
+          "severity": "MINOR_CLARIFICATION"
+        }
+      ]
+    },
+    "eligible_vendors": [
+      "V-A",
+      "V-B",
+      "V-C"
+    ],
+    "invalidation": {
+      "committed_side_effects_invalidated": [],
+      "pending_downstream_nodes": [
+        "award_packet",
+        "notify",
+        "po_draft"
+      ],
+      "rerun_nodes": [
+        "compliance:V-B",
+        "entity_resolve",
+        "hitl_award",
+        "level_bids",
+        "parse:V-B",
+        "recommend",
+        "reconcile_specialists",
+        "schedule_risk:V-B"
+      ],
+      "satisfied_causal_nodes": [
+        "await_revision:V-B",
+        "clarify:V-B",
+        "hitl_compliance:V-B"
+      ],
+      "seeds": [
+        "parse:V-B"
+      ],
+      "superseded_hitl_nodes": [
+        "hitl_award"
+      ],
+      "untouched_nodes": [
+        "await_bids",
+        "await_doc:V-C",
+        "await_reply:V-A",
+        "clarify:V-A",
+        "clarify:V-C",
+        "compliance:V-A",
+        "compliance:V-C",
+        "hitl_plan",
+        "load_context",
+        "parse:V-A",
+        "parse:V-C",
+        "reminder:V-C",
+        "rfq_build",
+        "rfq_send:V-A",
+        "rfq_send:V-B",
+        "rfq_send:V-C",
+        "rfq_send:V-D",
+        "schedule_risk:V-A",
+        "schedule_risk:V-C",
+        "triage:V-X"
+      ]
+    },
+    "leveling": {
+      "V-A": {
+        "adder_total": 122300,
+        "adders": {
+          "factory_witness_test": 18600,
+          "freight_to_jobsite": 38500,
+          "rigging_offload_set": 24000,
+          "seismic_cert_anchoring": 41200
+        },
+        "arithmetic_discrepancy": 54000,
+        "leveled_total": 1304700,
+        "line_item_sum": 1182400,
+        "printed_total": 1128400,
+        "rev": "A",
+        "scope_status": {
+          "factory_witness_test": "EXCLUDED",
+          "freight_to_jobsite": "EXCLUDED",
+          "rigging_offload_set": "EXCLUDED",
+          "seismic_cert_anchoring": "EXCLUDED",
+          "startup_field_service": "INCLUDED_PRICED"
+        },
+        "vendor_id": "V-A"
+      },
+      "V-B": {
+        "adder_total": 24000,
+        "adders": {
+          "rigging_offload_set": 24000
+        },
+        "arithmetic_discrepancy": 0,
+        "leveled_total": 1318350,
+        "line_item_sum": 1294350,
+        "printed_total": 1294350,
+        "rev": "B",
+        "scope_status": {
+          "factory_witness_test": "INCLUDED_ZERO",
+          "freight_to_jobsite": "INCLUDED_ZERO",
+          "rigging_offload_set": "EXCLUDED",
+          "seismic_cert_anchoring": "INCLUDED_PRICED",
+          "startup_field_service": "INCLUDED_PRICED"
+        },
+        "vendor_id": "V-B"
+      },
+      "V-C": {
+        "adder_total": 0,
+        "adders": {},
+        "arithmetic_discrepancy": 0,
+        "leveled_total": 1329000,
+        "line_item_sum": 1329000,
+        "printed_total": 1329000,
+        "rev": "A",
+        "scope_status": {
+          "factory_witness_test": "INCLUDED_ZERO",
+          "freight_to_jobsite": "INCLUDED_ZERO",
+          "rigging_offload_set": "INCLUDED_ZERO",
+          "seismic_cert_anchoring": "INCLUDED_ZERO",
+          "startup_field_service": "INCLUDED_ZERO"
+        },
+        "vendor_id": "V-C"
+      }
+    },
+    "ranking_by_leveled_total": [
+      "V-A",
+      "V-B",
+      "V-C"
+    ],
+    "risk_register": [
+      {
+        "action": "request validity extension in-thread",
+        "expires": "2027-01-05",
+        "quoted": "2026-12-06",
+        "risk": "PRICE_VALIDITY_EXPIRES_BEFORE_AWARD",
+        "vendor_id": "V-A"
+      }
+    ]
+  },
+  "project": {
+    "budget_cap_usd": 1450000,
+    "order_by_date": "2027-03-15",
+    "package_id": "SWG-480V-DC02",
+    "planned_award_date": "2027-01-11",
+    "required_on_site_date": "2027-12-01",
+    "spec_section": "26 23 00"
+  },
+  "provisional_recommendation_before_rev_b": {
+    "hitl_status_after_rev_b": "SUPERSEDED (decision_nonce rotated; a late 'approve' on the old ticket returns STALE_NONCE)",
+    "leveled_total_usd": 1329000,
+    "recommended_vendor": "V-C",
+    "why_not_cheapest": "V-B (cheapest leveled) blocked by R-02 CRITICAL (65kAIC < 100kAIC); V-A fails P80 vs need date"
+  },
+  "recommendation": {
+    "budget_alert": true,
+    "cheapest_leveled_vendor": "V-A",
+    "expected_hitl": [
+      "IRREVERSIBLE_ACTION (award + PO)",
+      "BUDGET_THRESHOLD"
+    ],
+    "pct_of_budget_cap": 0.9092,
+    "premium_vs_cheapest_usd": 13650,
+    "reason_cheapest_rejected": "V-A P80 arrival 2027-12-13 is after need date 2027-12-01 (P(on time)=0.6162)",
+    "recommended_total_usd": 1318350,
+    "recommended_vendor": "V-B"
+  },
+  "schedule_risk": {
+    "V-A": {
+      "dates": {
+        "P50": "2027-11-25",
+        "P80": "2027-12-13",
+        "P95": "2027-12-30"
+      },
+      "float_at_p80_days": -12,
+      "lead_basis": "ARO_AFTER_APPROVED_SUBMITTALS",
+      "p80_meets_need_date": false,
+      "p_on_time": 0.6162,
+      "vendor_id": "V-A",
+      "weeks_from_award": {
+        "P50": 45.42,
+        "P80": 48.01,
+        "P95": 50.44
+      }
+    },
+    "V-B": {
+      "dates": {
+        "P50": "2027-10-18",
+        "P80": "2027-11-01",
+        "P95": "2027-11-14"
+      },
+      "float_at_p80_days": 30,
+      "lead_basis": "ARO_AFTER_APPROVED_SUBMITTALS",
+      "p80_meets_need_date": true,
+      "p_on_time": 0.9989,
+      "vendor_id": "V-B",
+      "weeks_from_award": {
+        "P50": 40.04,
+        "P80": 42.02,
+        "P95": 43.84
+      }
+    },
+    "V-C": {
+      "dates": {
+        "P50": "2027-11-05",
+        "P80": "2027-11-12",
+        "P95": "2027-11-19"
+      },
+      "float_at_p80_days": 19,
+      "lead_basis": "FIXED_SHIP_DATE_CONDITIONAL",
+      "p80_meets_need_date": true,
+      "p_on_time": 0.9984,
+      "vendor_id": "V-C",
+      "weeks_from_award": {
+        "P50": 42.56,
+        "P80": 43.6,
+        "P95": 44.55
+      }
+    }
+  },
+  "side_effect_invariants": {
+    "clarification_emails_sent": {
+      "V-A": 1,
+      "V-B": 1,
+      "V-C": 1
+    },
+    "emails_to_non_prequalified": 0,
+    "po_commits": 0,
+    "po_drafts_created": 1,
+    "reminder_emails_sent": {
+      "V-C": 1
+    },
+    "rfq_emails_sent": {
+      "V-A": 1,
+      "V-B": 1,
+      "V-C": 1,
+      "V-D": 1
+    }
+  }
+}

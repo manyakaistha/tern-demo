@@ -1,0 +1,50 @@
+{
+  "_stamp": "SYNTHETIC: a local SAM-like registry fixture derived from fixtures/scenario_alpha.json vendor names. These entities, ids and statuses are fictional and are NOT SAM.gov, D&B or OSHA data.",
+  "registry": [
+    {
+      "registry_id": "SYN-REG-0001",
+      "legal_name": "Northline Electrical Supply (SYNTHETIC)",
+      "aliases": [
+        "Northline Electrical Supply"
+      ],
+      "status": "ACTIVE_REGISTRATION",
+      "source": "SYNTHETIC SAM-like registry fixture (local file; not SAM.gov data)"
+    },
+    {
+      "registry_id": "SYN-REG-0002",
+      "legal_name": "Meridian Power Systems (SYNTHETIC)",
+      "aliases": [
+        "Meridian Power Systems"
+      ],
+      "status": "ACTIVE_REGISTRATION",
+      "source": "SYNTHETIC SAM-like registry fixture (local file; not SAM.gov data)"
+    },
+    {
+      "registry_id": "SYN-REG-0003",
+      "legal_name": "Cobalt Switchgear Co. (SYNTHETIC)",
+      "aliases": [
+        "Cobalt Switchgear Co."
+      ],
+      "status": "ACTIVE_REGISTRATION",
+      "source": "SYNTHETIC SAM-like registry fixture (local file; not SAM.gov data)"
+    },
+    {
+      "registry_id": "SYN-REG-0004",
+      "legal_name": "Ridgeway Electric Mfg. (SYNTHETIC)",
+      "aliases": [
+        "Ridgeway Electric Mfg."
+      ],
+      "status": "ACTIVE_REGISTRATION",
+      "source": "SYNTHETIC SAM-like registry fixture (local file; not SAM.gov data)"
+    },
+    {
+      "registry_id": "SYN-REG-0005",
+      "legal_name": "Apex Gear Partners (SYNTHETIC)",
+      "aliases": [
+        "Apex Gear Partners"
+      ],
+      "status": "ACTIVE_REGISTRATION",
+      "source": "SYNTHETIC SAM-like registry fixture (local file; not SAM.gov data)"
+    }
+  ]
+}

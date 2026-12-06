@@ -1,0 +1,17 @@
+[project]
+name = "mcp-outlook"
+version = "0.1.0"
+description = "Amber Computer mcp-outlook: official Microsoft 365 / Agent 365 Mail MCP scaffold behind the shared approved-mail connector contract (offline fixtures only)."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "amber-connectors-sdk",
+  "mcp-gmail",
+]
+
+[tool.uv.sources]
+amber-connectors-sdk = { workspace = true }
+mcp-gmail = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9"]
+build-backend = "uv_build"

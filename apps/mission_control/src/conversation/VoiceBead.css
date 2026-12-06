@@ -1,0 +1,125 @@
+.voice-bead-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.voice-bead-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(111, 94, 108, 0.23);
+  background: linear-gradient(
+    145deg,
+    rgba(241, 232, 230, 0.75),
+    rgba(231, 225, 238, 0.58)
+  );
+  box-shadow:
+    inset 2px 3px 6px #5c495a38,
+    inset -2px -2px 4px #fffcf5e0;
+  color: var(--text, #242728);
+  font: inherit;
+  cursor: pointer;
+}
+.voice-bead-button:focus-visible,
+.voice-bead-cancel:focus-visible {
+  outline: 2px solid var(--focus, #5570c9);
+  outline-offset: 2px;
+}
+.voice-bead-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.voice-bead-button:not(:disabled):active,
+.voice-bead-cancel:active {
+  box-shadow: var(--pressed);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voice-bead-button:not(:disabled):active,
+  .voice-bead-cancel:active {
+    translate: 0 1px;
+  }
+}
+.voice-bead-orb {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 27%, #fff0dc, transparent 32%),
+    linear-gradient(125deg, #aa86bb, #f0aa61);
+  box-shadow:
+    inset 1px 2px 3px #fff8,
+    inset -2px -3px 5px #77527355,
+    0 1px 3px #62425340;
+  overflow: hidden;
+}
+.voice-bead-orb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.voice-bead-label {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.voice-bead-control[data-phase="listening"] .voice-bead-button {
+  border-color: #ab6b68;
+  box-shadow:
+    inset 1px 2px 4px #74526133,
+    0 0 0 2px #d9957950;
+}
+.voice-bead-cancel {
+  min-height: 44px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2, #5c6066);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.voice-bead-cancel:hover {
+  background: #8a748018;
+}
+.voice-bead-status {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--text-2, #5c6066);
+}
+.voice-bead-status:empty {
+  display: none;
+}
+.voice-bead-control[data-phase="error"] .voice-bead-status {
+  color: var(--red, #b34446);
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-bead-button,
+  .voice-bead-orb {
+    transition: none;
+  }
+}
+
+.voice-bead-control[data-phase="listening"] .voice-bead-label {
+  color: #694637;
+}
+.voice-bead-cancel {
+  border: 1px solid var(--well-edge);
+  background: var(--bg-recess);
+  color: var(--text-2);
+  box-shadow: var(--recess);
+  margin-left: 3px;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.voice-bead-status {
+  font-size: 12px;
+  color: #566d73;
+}

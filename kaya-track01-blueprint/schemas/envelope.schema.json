@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://amber-computer.local/schemas/envelope.schema.json",
+  "title": "AmberEnvelope",
+  "description": "Universal wrapper returned by EVERY tool of EVERY MCP server in the suite (inbound and specialist). Carried in MCP structuredContent; the same JSON is also serialized into the text content block for clients that ignore structuredContent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "result", "citations", "confidence", "hitl", "telemetry", "provenance"],
+  "properties": {
+    "schema_version": { "const": "amber.envelope/1.0" },
+    "status": { "enum": ["OK", "PARTIAL", "NEEDS_HUMAN", "ERROR"] },
+    "result": { "type": "object", "description": "Tool-specific payload; validated separately against the tool's own result schema (see specialists.schema.json / inbound_tools.schema.json)." },
+    "citations": { "type": "array", "items": { "$ref": "#/$defs/citation" } },
+    "confidence": { "$ref": "#/$defs/confidence" },
+    "hitl": { "$ref": "#/$defs/hitl_trigger" },
+    "telemetry": { "$ref": "#/$defs/cost_telemetry" },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/warning" } },
+    "error": { "$ref": "#/$defs/error" }
+  },
+  "$defs": {
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["citation_id", "artifact_id", "anchor_type", "quoted_text", "verified"],
+      "properties": {
+        "citation_id": { "type": "string", "pattern": "^cit_[0-9a-f]{16}$" },
+        "artifact_id": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "logical_name": { "type": "string", "description": "Human label, e.g. 'quote:V-A rev A'" },
+        "anchor_type": { "enum": ["PDF_SPAN", "PDF_TABLE_CELL", "XLSX_CELL", "EMAIL_SPAN", "SCHEDULE_TASK", "DB_ROW"] },
+        "page": { "type": "integer", "minimum": 1 },
+        "bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "[x0,y0,x1,y1] in PDF points, top-left origin" },
+        "table_id": { "type": "string" },
+        "row_index": { "type": "integer", "minimum": 0 },
+        "col_key": { "type": "string" },
+        "sheet_cell": { "type": "string", "pattern": "^[^!]+![A-Z]{1,3}[0-9]+$" },
+        "email_id": { "type": "string", "description": "RFC 5322 Message-ID" },
+        "char_start": { "type": "integer", "minimum": 0 },
+        "char_end": { "type": "integer", "minimum": 0 },
+        "schedule_task_id": { "type": "string" },
+        "db_ref": { "type": "string", "description": "table:primary_key for DB_ROW anchors, e.g. 'vendors:V-B'" },
+        "quoted_text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "verified": { "type": "boolean", "description": "true only if the deterministic verifier re-located quoted_text at this anchor" },
+        "verifier": { "enum": ["exact", "normalized_ws", "ocr_fuzzy", "cell_value", "db_lookup", "unverified"] }
+      },
+      "allOf": [
+        { "if": { "properties": { "anchor_type": { "const": "PDF_SPAN" } } }, "then": { "required": ["page", "bbox"] } },
+        { "if": { "properties": { "anchor_type": { "const": "PDF_TABLE_CELL" } } }, "then": { "required": ["page", "table_id", "row_index", "col_key"] } },
+        { "if": { "properties": { "anchor_type": { "const": "XLSX_CELL" } } }, "then": { "required": ["sheet_cell"] } },
+        { "if": { "properties": { "anchor_type": { "const": "EMAIL_SPAN" } } }, "then": { "required": ["email_id", "char_start", "char_end"] } },
+        { "if": { "properties": { "anchor_type": { "const": "SCHEDULE_TASK" } } }, "then": { "required": ["schedule_task_id"] } },
+        { "if": { "properties": { "anchor_type": { "const": "DB_ROW" } } }, "then": { "required": ["db_ref"] } }
+      ]
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "band", "method", "components"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "band": { "enum": ["HIGH", "MEDIUM", "LOW"], "description": "HIGH >= 0.85, MEDIUM 0.60-0.85, LOW < 0.60 (thresholds in config/policy.yaml)" },
+        "method": { "enum": ["deterministic", "rule_composite", "llm_self_report_calibrated", "ensemble_agreement"] },
+        "components": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "extraction": { "type": "number", "minimum": 0, "maximum": 1, "description": "parser quality: native text 0.98, OCR mean word conf, table-structure score" },
+            "citation_coverage": { "type": "number", "minimum": 0, "maximum": 1, "description": "verified citations / factual claims" },
+            "arithmetic": { "type": "number", "minimum": 0, "maximum": 1, "description": "1.0 if deterministic recompute matches, 0 if mismatch unresolved" },
+            "cross_source_agreement": { "type": "number", "minimum": 0, "maximum": 1, "description": "agreement across independent sources/specialists" },
+            "model_judgement": { "type": "number", "minimum": 0, "maximum": 1, "description": "LLM-reported, then isotonic-calibrated on the eval set" }
+          }
+        },
+        "rationale": { "type": "string", "maxLength": 400 }
+      }
+    },
+    "hitl_trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "hitl_id": { "type": "string", "pattern": "^hitl_[0-9A-Z]{26}$" },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["trigger_type", "severity", "message"],
+            "properties": {
+              "trigger_type": { "enum": ["CRITICAL_NON_COMPLIANCE", "EVIDENCE_CONFLICT", "LOW_CONFIDENCE", "BUDGET_THRESHOLD", "SCHEDULE_RISK", "MISSING_DATA", "VENDOR_ARITHMETIC_DISCREPANCY", "IRREVERSIBLE_ACTION", "COST_GUARD"] },
+              "severity": { "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+              "message": { "type": "string", "maxLength": 400 },
+              "citation_ids": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "blocking": { "type": "boolean", "description": "true = downstream nodes suspended until resolved" }
+      },
+      "if": { "properties": { "required": { "const": true } } },
+      "then": { "required": ["required", "reasons", "blocking"] }
+    },
+    "cost_telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latency_ms", "llm_calls", "input_tokens", "output_tokens", "cost_usd"],
+      "properties": {
+        "latency_ms": { "type": "integer", "minimum": 0 },
+        "llm_calls": { "type": "integer", "minimum": 0 },
+        "models": { "type": "array", "items": { "type": "string" } },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "cache_read_tokens": { "type": "integer", "minimum": 0 },
+        "cache_write_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "cost_usd": { "type": "number", "minimum": 0 },
+        "pricing_version": { "type": "string", "description": "e.g. 'anthropic-2026-11-03' from config/pricing.yaml" },
+        "span_id": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["server", "tool", "tool_version", "input_fingerprint"],
+      "properties": {
+        "server": { "type": "string" },
+        "tool": { "type": "string" },
+        "tool_version": { "type": "string" },
+        "job_id": { "type": "string" },
+        "node_id": { "type": "string" },
+        "input_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "input_artifacts": { "type": "array", "items": { "type": "string" } },
+        "parent_span_id": { "type": "string" }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "enum": ["INVALID_INPUT", "NOT_FOUND", "CONFLICT", "STALE_NONCE", "RATE_LIMITED", "UPSTREAM_TIMEOUT", "UPSTREAM_ERROR", "SCHEMA_VALIDATION_FAILED", "BUDGET_EXCEEDED", "INTERNAL"] },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "retry_after_ms": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

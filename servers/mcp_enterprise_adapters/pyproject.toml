@@ -1,0 +1,13 @@
+[project]
+name = "mcp-enterprise-adapters"
+version = "0.1.0"
+description = "Amber Computer E9: official remote-MCP-first enterprise adapters (Jira, Linear, Procore/ACC/SAP/NetSuite/P6) and a controlled, approval-gated browser-portal fallback scaffold."
+requires-python = ">=3.12,<3.14"
+dependencies = ["amber-connectors-sdk", "mcp==2.3.0"]
+
+[tool.uv.sources]
+amber-connectors-sdk = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9"]
+build-backend = "uv_build"

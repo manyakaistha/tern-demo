@@ -1,0 +1,4 @@
+interface:
+  display_name: "Art-Directed Web Design"
+  short_description: "Design expressive websites with precise interaction"
+  default_prompt: "Use $art-directed-web-design to design and build this experience with a clear visual direction, purposeful motion, and a working accessible fallback."

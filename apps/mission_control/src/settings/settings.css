@@ -1,0 +1,54 @@
+/* Settings: a plain side list. Deliberately not the nav pill or the page-tab segments. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+.settings-sections { display: grid; gap: var(--s-1); position: sticky; top: 0; }
+.settings-sections button {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 52px;
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: none;
+  color: var(--text-2);
+  font: 600 var(--type-13)/1.3 var(--font);
+  text-align: left;
+}
+.settings-sections button small { display: block; margin-top: 2px; font-weight: 400; color: var(--text-3); }
+.settings-sections button:hover { background: var(--hover); color: var(--text); }
+.settings-sections button[aria-current] {
+  border-inline-start-color: var(--teal);
+  background: var(--teal-wash);
+  color: var(--teal-strong);
+}
+.settings-body { min-width: 0; }
+.settings-title { font: 500 var(--type-22)/1.2 var(--display); letter-spacing: -.01em; }
+.settings-intro { max-width: 62ch; margin: var(--s-2) 0 var(--s-6); color: var(--text-2); font-size: var(--type-13); }
+.settings-body .settings-title + :not(.settings-intro) { margin-top: var(--s-5); }
+@media (max-width: 750px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .settings-sections { position: static; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .settings-sections button { grid-template-columns: 1fr; border-inline-start: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-8) var(--radius-8) 0 0; }
+  .settings-sections button svg, .settings-sections button small { display: none; }
+  .settings-sections button[aria-current] { border-bottom-color: var(--teal); }
+}
+
+/* Voice: one row per choice, label left, control right. */
+.voice-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  padding: var(--s-3) 0;
+}
+.voice-setting + .voice-setting { border-top: 1px solid var(--edge); }
+.voice-setting small { display: block; margin-top: 2px; color: var(--text-3); font-size: var(--type-13); }
+.voice-options { display: flex; flex-wrap: wrap; gap: var(--s-2); }

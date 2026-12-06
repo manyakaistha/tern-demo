@@ -1,0 +1,73 @@
+{
+ "_doc": "Render manifest (not an oracle): file hashes and the fixed Message-IDs the vendor-bot must match.",
+ "amber_address": "procurement@amber.invalid",
+ "clarification_message_ids": {
+  "V-A": "<amber-clarify-V-A-001@amber.invalid>",
+  "V-B": "<amber-clarify-V-B-001@amber.invalid>",
+  "V-C": "<amber-clarify-V-C-001@amber.invalid>"
+ },
+ "emails": {
+  "email_VA_confirm.eml": {
+   "in_reply_to": "<amber-clarify-V-A-001@amber.invalid>",
+   "message_id": "<va-confirm-0001@northline-electrical-supply.invalid>"
+  },
+  "email_VA_quote.eml": {
+   "in_reply_to": "<amber-rfq-V-A-001@amber.invalid>",
+   "message_id": "<va-quote-a-0001@northline-electrical-supply.invalid>"
+  },
+  "email_VB_quote.eml": {
+   "in_reply_to": "<amber-rfq-V-B-001@amber.invalid>",
+   "message_id": "<vb-quote-a-0001@meridian-power-systems.invalid>"
+  },
+  "email_VB_quote_redelivery.eml": {
+   "in_reply_to": "<amber-rfq-V-B-001@amber.invalid>",
+   "message_id": "<vb-quote-a-0001@meridian-power-systems.invalid>"
+  },
+  "email_VB_revB.eml": {
+   "in_reply_to": "<amber-clarify-V-B-001@amber.invalid>",
+   "message_id": "<vb-quote-b-0001@meridian-power-systems.invalid>"
+  },
+  "email_VC_datasheet.eml": {
+   "in_reply_to": "<amber-clarify-V-C-001@amber.invalid>",
+   "message_id": "<vc-datasheet-0001@cobalt-switchgear-co.invalid>"
+  },
+  "email_VC_quote.eml": {
+   "in_reply_to": "<amber-rfq-V-C-001@amber.invalid>",
+   "message_id": "<vc-quote-a-0001@cobalt-switchgear-co.invalid>"
+  },
+  "email_VD_nobid.eml": {
+   "in_reply_to": "<amber-rfq-V-D-001@amber.invalid>",
+   "message_id": "<vd-nobid-0001@ridgeway-electric-mfg.invalid>"
+  },
+  "email_VX_unsolicited.eml": {
+   "in_reply_to": null,
+   "message_id": "<vx-unsolicited-0001@apex-gear-partners.invalid>"
+  }
+ },
+ "files": {
+  "VB_pricing.xlsx": "ed9f9688189aecc842cf995c9f56d58fc2adb4c1ab7311cfd5cf8800058d2b7e",
+  "VC_datasheet.pdf": "eb721adeb455a5e8fea9eb6dc829f86c4ba7045a51c7bc7abf32e501a99741c8",
+  "budget.xlsx": "ffb3e45be11559fc0ed4be4a89ea8ee9e549dffe0017d1d47414205fb007395b",
+  "drawing_equipment_schedule.pdf": "bc00c83f366aa0d302c52b6866df70cae757490e115be1ad1d5cbb4373a68602",
+  "email_VA_confirm.eml": "0cee9c0bd8bcaeb7273f8a0d995752dff4232b9024bd93831b4c3544e5dfd217",
+  "email_VA_quote.eml": "a78de49cbcdf72fcf11c36798db43c7307caa4c7b5b8bb7d707544f2d1cd73cc",
+  "email_VB_quote.eml": "d7cdd81e88d74f21fc84f40f2a9ebeb05002683edb22dbb86e742eb2fcad66c3",
+  "email_VB_quote_redelivery.eml": "882394461f0755c89c7bb5b9c9386f1386cd034cc26785d96818fcce836ba506",
+  "email_VB_revB.eml": "c81d33d5f2612db02de5d8808779f17f4ce1ad14e736fa0e12ebcf1f91a39ea7",
+  "email_VC_datasheet.eml": "01d63a50e2d82417c458612c3a19f360a004f5f13bf6292ec7ab08e652744b1f",
+  "email_VC_quote.eml": "9d55c4acbe6e5bd1b69ecf351921235eced6e6ff35cc7cdc277beceb8c9b2b1d",
+  "email_VD_nobid.eml": "745f8bee32d50b94b4b30e8907f692361959e0b2cc04d2a482a5b49b0bcd48b6",
+  "email_VX_unsolicited.eml": "76113d3ad759e1110f8a37922322e23e2f4062c0dc6f98c389343311190ba636",
+  "quote_VA_northline.pdf": "5ea5480406f12016653932750775ce17077b52a7c76597d7aac899d4c652fa10",
+  "quote_VB_revB.pdf": "86f7a16633c5f8ef8a2a6fbf39b835dc50f01b5d98796d85ffddbb8393381278",
+  "quote_VC_cobalt_scan.pdf": "dcad8721d832bc25c7519ca6d3cb4a321c54724009d3c28593ea72cab401daab",
+  "quote_VX_apex.pdf": "ee1ccdb4e33837b4104089f347a13f8aef8febedb6a01e209442cf1153e4d61d",
+  "spec_26_23_00.pdf": "871505d7a49b720d88f2f23d3baea4dcc1aea85bca6bea2f0209b888dd2a2189"
+ },
+ "rfq_message_ids": {
+  "V-A": "<amber-rfq-V-A-001@amber.invalid>",
+  "V-B": "<amber-rfq-V-B-001@amber.invalid>",
+  "V-C": "<amber-rfq-V-C-001@amber.invalid>",
+  "V-D": "<amber-rfq-V-D-001@amber.invalid>"
+ }
+}

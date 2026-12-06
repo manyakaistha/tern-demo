@@ -1,0 +1,22 @@
+[project]
+name = "mcp-gmail"
+version = "0.1.0"
+description = "Amber Computer mcp-gmail: Gmail OAuth adapter, durable history sync, MIME ingestion, correlation, quarantine (read-only scope first)."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "amber-schemas",
+  "amber-connectors-sdk",
+  "mcp==2.3.0",
+  "uvicorn>=0.30",
+  "cryptography>=50.0.2",
+  "openpyxl",
+  "pdfplumber",
+]
+
+[tool.uv.sources]
+amber-schemas = { workspace = true }
+amber-connectors-sdk = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9"]
+build-backend = "uv_build"

@@ -1,0 +1,66 @@
+{
+ "key": "9918e76c714bbc3b2c43b75bb18c7012a2dd80a4a5c622da05165329068f5762",
+ "model": "claude-sonnet-5-5",
+ "response": {
+  "missing_capabilities": [],
+  "nodes": [
+   {
+    "after": [],
+    "id": "parties",
+    "params_json": "{\"args\": {}, \"server\": \"mcp-erp\", \"tool\": \"list_project_parties\"}",
+    "type": "mcp.call"
+   },
+   {
+    "after": [],
+    "id": "need",
+    "params_json": "{\"args\": {\"package_id\": \"PKG-7\"}, \"server\": \"mcp-schedule\", \"tool\": \"need_date\"}",
+    "type": "mcp.call"
+   },
+   {
+    "after": [],
+    "id": "hist",
+    "params_json": "{\"args\": {\"vendor_id\": \"V-A\"}, \"server\": \"mcp-vendor-intel\", \"tool\": \"vendor_history\"}",
+    "type": "mcp.call"
+   },
+   {
+    "after": [
+     "need",
+     "hist"
+    ],
+    "id": "agree",
+    "params_json": "{\"agree\": [{\"a\": {\"node\": \"need\", \"path\": \"result.need_date\"}, \"b\": {\"node\": \"hist\", \"path\": \"result.stated_need_date\"}, \"label\": \"need date\"}], \"nodes\": [\"need\", \"hist\"]}",
+    "type": "check.evidence"
+   },
+   {
+    "after": [
+     "parties",
+     "agree"
+    ],
+    "id": "ask",
+    "params_json": "{\"question\": \"Send the confirmed need date to the PM?\", \"title\": \"Approve need-date email\"}",
+    "type": "hitl.approval"
+   },
+   {
+    "after": [
+     "ask"
+    ],
+    "id": "send",
+    "params_json": "{\"body_text\": \"The confirmed need date for package PKG-7 is attached to the schedule.\", \"directory\": \"parties\", \"party_roles\": [\"Project Manager\"], \"subject\": \"Confirmed need date for PKG-7\"}",
+    "type": "effect.email"
+   },
+   {
+    "after": [
+     "send"
+    ],
+    "id": "done",
+    "params_json": "{}",
+    "type": "complete.check"
+   }
+  ],
+  "outcome": "PLAN",
+  "reason": "Compare the two sources before anyone is emailed."
+ },
+ "scenario": "c_contradiction_guarded",
+ "source": "hand-authored in replay format; not a live model recording",
+ "usage": {}
+}

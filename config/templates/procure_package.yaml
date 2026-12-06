@@ -1,0 +1,148 @@
+job_type: procure_package
+description: "Send approved RFQs, evaluate real quotes against the spec and schedule, and create an approved PO draft."
+params: [package_id, spec_section, budget_cap_usd, vendor_pool]
+nodes:
+  - id: directory
+    type: mcp.call
+    params:
+      server: mcp-erp
+      tool: list_vendors
+      args: {spec_section: "{spec_section}", prequalified_only: true}
+  - id: need_date
+    type: mcp.call
+    params:
+      server: mcp-schedule
+      tool: need_date
+      args: {package_id: "{package_id}"}
+  - id: await_context
+    type: wait.event
+    params:
+      where: {event_kind: document_uploaded, kind: procurement_context}
+  - id: project_context
+    type: procurement.context
+    after: [await_context]
+    params: {logical_name: procurement_context}
+  - id: spec
+    type: mcp.call
+    after: [await_context]
+    params:
+      server: mcp-doc-parser
+      tool: parse_document
+      args: {artifact_id: {$artifact: specification}}
+  - id: allowances
+    type: mcp.call
+    after: [await_context]
+    params:
+      server: mcp-doc-parser
+      tool: parse_xlsx
+      args: {artifact_id: {$artifact: allowances}}
+  - id: hitl_plan
+    type: hitl.approval
+    after: [directory]
+    params:
+      title: "Approve RFQs for {objective}"
+      question: "Send RFQs to the selected prequalified ERP vendors?"
+      trigger_type: IRREVERSIBLE_ACTION
+      severity: HIGH
+  - id: "rfq_send:{item}"
+    for_each: vendor_pool
+    type: email.rfq
+    after: [hitl_plan, directory]
+    params:
+      directory: directory
+      vendor_id: "{item}"
+      subject: "RFQ: {objective}"
+      body_text: "Please submit your quotation for {objective}."
+  # Quote wait with deadlines (R-06, M3). 3 days of silence -> an approved reminder (its own approval ticket, receipt and
+  # dispatch gate) -> 2 more days -> ONE escalation ticket -> keep waiting. A quote that arrives wins over any timeout, and
+  # only quote.escalate_wait (which completes only with a real quote in the log) feeds procurement.quote.
+  - id: "await_quote:{item}"
+    for_each: vendor_pool
+    type: wait.event
+    after: ["rfq_send:{item}"]
+    params:
+      where: {event_kind: vendor_email, kind: vendor_response, vendor_id: "{item}"}
+      timeout_after: {days: 3}
+  - id: "remind_gate:{item}"
+    for_each: vendor_pool
+    type: quote.remind_approval
+    after: ["await_quote:{item}"]
+    params:
+      await: "await_quote:{item}"
+      where: {event_kind: vendor_email, kind: vendor_response, vendor_id: "{item}"}
+      title: "Approve reminder to {item}"
+      question: "{item} has not quoted after 3 days. Send one reminder?"
+      trigger_type: IRREVERSIBLE_ACTION
+      severity: MEDIUM
+  - id: "remind:{item}"
+    for_each: vendor_pool
+    type: email.remind
+    after: ["remind_gate:{item}"]
+    params:
+      directory: directory
+      gate: "remind_gate:{item}"
+      vendor_id: "{item}"
+      where: {event_kind: vendor_email, kind: vendor_response, vendor_id: "{item}"}
+      subject: "Reminder: RFQ: {objective}"
+      body_text: "We have not yet received your quotation for {objective}. Please reply with your quote."
+  - id: "await_quote_2:{item}"
+    for_each: vendor_pool
+    type: wait.event
+    after: ["remind:{item}"]
+    params:
+      where: {event_kind: vendor_email, kind: vendor_response, vendor_id: "{item}"}
+      timeout_after: {days: 2}
+  - id: "await_quote_final:{item}"
+    for_each: vendor_pool
+    type: quote.escalate_wait
+    after: ["await_quote_2:{item}"]
+    params:
+      await: "await_quote_2:{item}"
+      vendor_id: "{item}"
+      where: {event_kind: vendor_email, kind: vendor_response, vendor_id: "{item}"}
+  - id: "quote:{item}"
+    for_each: vendor_pool
+    type: procurement.quote
+    after: ["await_quote_final:{item}", spec, project_context]
+    params:
+      vendor_id: "{item}"
+      input:
+        package_id: "{package_id}"
+        spec_ref: {$ref: spec}
+        scope_items: {$out: project_context, path: scope_items}
+  - id: "schedule_risk:{item}"
+    for_each: vendor_pool
+    type: procurement.forecast
+    after: ["quote:{item}", project_context, need_date]
+    params:
+      quote: "quote:{item}"
+      input:
+        award_date: {$out: project_context, path: award_date}
+        need_date: {$out: need_date, path: result.need_date}
+  - id: level_bids
+    type: mcp.call
+    after: ["quote:*", allowances, project_context]
+    params:
+      server: mcp-bid-leveler
+      tool: level_bids
+      args:
+        quote_refs: {$refs: "quote:"}
+        allowances_ref: {$ref: allowances}
+        scope_items: {$out: project_context, path: scope_items}
+        budget_cap_usd: {$constraint: budget_cap_usd}
+  - id: recommend
+    type: decide.recommend
+    after: ["quote:*", "schedule_risk:*", level_bids, need_date, project_context]
+    params:
+      level: level_bids
+      quote_prefix: "quote:"
+      need_date: {$out: need_date, path: result.need_date}
+      award_date: {$out: project_context, path: award_date}
+  - id: hitl_award
+    type: procurement.award_approval
+    after: [recommend]
+    params: {recommendation: recommend}
+  - id: po_draft
+    type: procurement.po_draft
+    after: [hitl_award, project_context]
+    params: {approval: hitl_award, context: project_context}

@@ -1,0 +1,7 @@
+# Only what tools/verify_blueprint.py needs (the product repo pins its own deps).
+# numpy is pinned exactly: ground_truth.json embeds seeded Monte Carlo percentiles, and
+# numpy does not guarantee Generator streams are identical across releases.
+jsonschema==4.26.0
+numpy==2.5.5
+mcp==2.3.0
+datamodel-code-generator==0.100.0

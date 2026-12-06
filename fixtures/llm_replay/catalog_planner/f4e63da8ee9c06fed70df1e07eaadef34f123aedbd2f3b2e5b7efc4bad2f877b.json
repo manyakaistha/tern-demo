@@ -1,0 +1,44 @@
+{
+ "key": "f4e63da8ee9c06fed70df1e07eaadef34f123aedbd2f3b2e5b7efc4bad2f877b",
+ "model": "claude-sonnet-5-5",
+ "response": {
+  "missing_capabilities": [],
+  "nodes": [
+   {
+    "after": [],
+    "id": "directory",
+    "params_json": "{\"args\": {\"prequalified_only\": true}, \"server\": \"mcp-erp\", \"tool\": \"list_vendors\"}",
+    "type": "mcp.call"
+   },
+   {
+    "after": [
+     "directory"
+    ],
+    "id": "approve",
+    "params_json": "{\"question\": \"Send the status request?\", \"title\": \"Approve email to vendor V-Z\"}",
+    "type": "hitl.approval"
+   },
+   {
+    "after": [
+     "approve"
+    ],
+    "id": "send",
+    "params_json": "{\"body_text\": \"When will the switchgear submittal review be complete?\", \"directory\": \"directory\", \"subject\": \"Switchgear submittal review status\", \"vendor_ids\": [\"V-Z\"]}",
+    "type": "effect.email"
+   },
+   {
+    "after": [
+     "send"
+    ],
+    "id": "done",
+    "params_json": "{}",
+    "type": "complete.check"
+   }
+  ],
+  "outcome": "PLAN",
+  "reason": "A syntactically valid plan to a vendor the goal names."
+ },
+ "scenario": "unknown_vendor",
+ "source": "hand-authored in replay format; not a live model recording",
+ "usage": {}
+}

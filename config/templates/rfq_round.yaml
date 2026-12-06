@@ -1,0 +1,39 @@
+# Wave-1 harness template: exercises the durable engine end to end through the inbound MCP tools
+# (plan approval HITL -> ledgered RFQ per vendor -> quorum wait on vendor quotes -> collate).
+# Domain specialists (extract, level, comply, schedule risk) attach in Wave 3's procure_package.
+# Vendor ids come ONLY from the caller's GoalSpec.vendor_pool (never invented). Recipient addresses
+# are sandbox placeholders (.invalid TLD) until mcp-erp supplies vendors.rfq_email in Wave 2.
+job_type: rfq_round
+description: "Approve the plan, send one ledgered RFQ per vendor in vendor_pool, wait for a majority of quotes, collate them."
+params: [vendor_pool]
+derived:
+  quorum: {majority_of: vendor_pool}
+nodes:
+  - id: hitl_plan
+    type: hitl.approval
+    params:
+      title: "Approve RFQ round: {objective}"
+      question: "Send one RFQ to each vendor in the pool and follow up in-thread only?"
+      trigger_type: IRREVERSIBLE_ACTION
+      severity: HIGH
+  - id: "rfq_send:{item}"
+    for_each: vendor_pool
+    type: email.send
+    after: [hitl_plan]
+    params:
+      to_addrs: ["rfq+{item}@vendors.sandbox.invalid"]
+      subject: "RFQ: {objective}"
+      body_text: "Please submit your quotation for: {objective}"
+      action: send_rfq
+  - id: await_quotes
+    type: wait.event
+    after: ["rfq_send:*"]
+    params:
+      where: {event_kind: vendor_email, kind: quote}
+      quorum: "{quorum}"
+      distinct: vendor_id
+  - id: collate_quotes
+    type: artifact.collect
+    after: [await_quotes]
+    params:
+      logical_names: {for_each: vendor_pool, value: "quote:{item}"}

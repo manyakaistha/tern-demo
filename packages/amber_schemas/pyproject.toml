@@ -1,0 +1,13 @@
+[project]
+name = "amber-schemas"
+version = "0.1.0"
+description = "Frozen JSON contracts (AmberEnvelope, 46-tool registry, harness/connector DDL), generated Pydantic models, boundary validator."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "pydantic>=2.11,<3",
+  "jsonschema==4.26.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9"]
+build-backend = "uv_build"

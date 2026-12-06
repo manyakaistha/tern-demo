@@ -1,0 +1,45 @@
+$ uv run --all-packages python scripts/demo.py --fresh --ui-port 5190 --token <test token>   (5173 was busy on this box)
+data dir: <repo>/var/demo
+mode: deterministic replay   token: proo...7e
+  mcp-bid-leveler      http://127.0.0.1:59622/mcp
+  mcp-doc-parser       http://127.0.0.1:60066/mcp
+  mcp-email            http://127.0.0.1:59402/mcp
+  mcp-erp              http://127.0.0.1:51517/mcp
+  mcp-schedule         http://127.0.0.1:53358/mcp
+  mcp-schedule-risk    http://127.0.0.1:49672/mcp
+  mcp-spec-compliance  http://127.0.0.1:51843/mcp
+  mcp-vault            http://127.0.0.1:59693/mcp
+  mcp-vendor-intel     http://127.0.0.1:56299/mcp
+amberd up at http://127.0.0.1:8700 (pid 29876)
+ui pid=31360
+job #1 job_01M86SVWF52S4KN1RAXPNCF92X: plan approved, RFQs sent, vendor responses in
+job #1: Rev B landed, recommendation flipped, award ticket OPEN for the presenter
+job #2 job_01M86SWG1H50667ZB6DZD4BPNB: late-submittal chase SUCCEEDED
+
+Mission Control: http://127.0.0.1:5190
+amberd:          http://127.0.0.1:8700   (REST http://127.0.0.1:8700/api/jobs)
+demo control:    http://127.0.0.1:8710/demo/status
+token:           proo...7e  (bearer; AMBER_TOKEN)
+Ctrl+C to stop.
+
+$ proof (curl-equivalent; Authorization: Bearer <token>)
+unauthenticated /demo/status -> 401
+GET /demo/status -> 200 {"phase": "ready", "amberd": "up", "amberd_url": "http://127.0.0.1:8700", "job1": "job_01M86SVWF52S4KN1RAXPNCF92X", "job2": "job_01M86SWG1H50667ZB6DZD4BPNB", "manual_rev_b": false, "rev_b_injected": true, "crashes": 0, "live_llm": false}
+GET /api/jobs -> 200 {"jobs":[{"job_id":"job_01M86SVWF52S4KN1RAXPNCF92X",...,"status":"WAITING_HUMAN",...
+via Vite proxy :5190/demo/status -> 200
+mail.db OUTBOUND rows: 9 (4 RFQ + 5 submittal follow-ups); duplicate idempotency keys: 0
+
+$ proof (what the Demo panel buttons do)
+POST /demo/crash -> 200 {"ok": true, "killed_pid": 29876, "returncode": 9}
+amberd :8700 after crash -> 0 (connection refused)
+GET /demo/status -> 200 {... "amberd": "down", ... "crashes": 1 ...}
+POST /demo/resume -> 200 {"ok": true, "pid": 10060, "amberd_url": "http://127.0.0.1:8700"}
+amberd :8700 after resume -> 200 {"jobs":[{"job_id":"job_01M86SVWF52S4KN1RAXPNCF92X",...
+GET /demo/status -> 200 {... "amberd": "up", ... "crashes": 1 ...}
+mail.db OUTBOUND rows: 9; duplicate idempotency keys: 0
+RFQ rows: 4; sends per idempotency key: 1, 1, 1, 1
+
+$ Ctrl+Break (the Windows Ctrl+C) to the demo's process group
+stopping...
+teardown complete; ports free: {'amberd': True, 'demo-control': True, 'ui': True}
+processes whose command line mentions this worktree after teardown: none

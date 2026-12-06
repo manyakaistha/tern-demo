@@ -1,0 +1,29 @@
+[project]
+name = "mcp-doc-parser"
+version = "0.1.0"
+description = "Specialist MCP server: PDF/XLSX/EML parser with citable block anchors (no LLM)."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "amber-schemas",
+  "amber-connectors-sdk",
+  "mcp==2.3.0",
+  "pdfplumber==0.11.11",
+  "pypdfium2==5.15.2",
+  "openpyxl==3.1.5",
+  "ocrmypdf==17.14.2",
+  "Pillow==13.0.0",
+  "numpy==2.5.5",
+  # fixture renderer (fixtures/generate_docs.py) and the real-bytes tests need it in the workspace venv
+  "reportlab==5.1.0",
+]
+
+[project.scripts]
+mcp-doc-parser = "mcp_doc_parser.cli:main"
+
+[tool.uv.sources]
+amber-schemas = { workspace = true }
+amber-connectors-sdk = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9"]
+build-backend = "uv_build"

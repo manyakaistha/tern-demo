@@ -1,0 +1,23 @@
+# #54: amend an ISSUED purchase order from cited change evidence, under an approval and a receipt of its own.
+# The evidence is a revisioned JSON artifact named po_amendment_evidence ({po_number, po_version, reason, amount_usd and/or
+# terms}); a new revision of it invalidates the pending amend approval, which must then be approved again. The amended
+# version needs its own issue approval afterwards (completion reads AMENDMENT_PENDING and hands that off).
+# Needs the mcp-erp lifecycle tools (--enable-lifecycle); without them po.amend_approval fails closed before any ticket.
+job_type: amend_po
+description: "Amend an issued purchase order from versioned evidence under its own approval and dispatch receipt."
+params: []
+nodes:
+  - id: await_evidence
+    type: wait.event
+    params:
+      where: {event_kind: document_uploaded, kind: po_amendment_evidence}
+  - id: amend_approval
+    type: po.amend_approval
+    after: [await_evidence]
+    params:
+      evidence: po_amendment_evidence
+  - id: amend
+    type: po.amend
+    after: [amend_approval]
+    params:
+      approval: amend_approval

@@ -1,0 +1,44 @@
+{
+ "key": "cbff72101ff67b9a3abe1658c5ff60aec79935a63ed495ec2aee7b11899b84d5",
+ "model": "claude-sonnet-5-5",
+ "response": {
+  "missing_capabilities": [],
+  "nodes": [
+   {
+    "after": [],
+    "id": "directory",
+    "params_json": "{\"args\": {\"prequalified_only\": true}, \"server\": \"mcp-erp\", \"tool\": \"list_vendors\"}",
+    "type": "mcp.call"
+   },
+   {
+    "after": [
+     "directory"
+    ],
+    "id": "approve",
+    "params_json": "{\"question\": \"Send the status request?\", \"title\": \"Approve email to vendor V-A\"}",
+    "type": "hitl.approval"
+   },
+   {
+    "after": [
+     "approve"
+    ],
+    "id": "send",
+    "params_json": "{\"body_text\": \"When will the switchgear submittal review be complete?\", \"directory\": \"directory\", \"subject\": \"Switchgear submittal review status\", \"vendor_ids\": [\"V-A\"]}",
+    "type": "effect.email"
+   },
+   {
+    "after": [
+     "send"
+    ],
+    "id": "done",
+    "params_json": "{}",
+    "type": "complete.check"
+   }
+  ],
+  "outcome": "PLAN",
+  "reason": "A valid plan; the goal also quotes an address."
+ },
+ "scenario": "unknown_address",
+ "source": "hand-authored in replay format; not a live model recording",
+ "usage": {}
+}

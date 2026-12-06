@@ -1,0 +1,5 @@
+/* Tern brand mark. Raised-material sheen lives inside the SVG itself; this only handles placement. */
+.tern-mark { display: inline-block; flex: none; vertical-align: middle; }
+.tern-mark svg { display: block; width: 100%; height: 100%; }
+.topbar-brand .tern-mark { width: 32px; height: 32px; }
+.answer-meta .tern-mark { width: 24px; height: 24px; }

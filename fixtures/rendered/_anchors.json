@@ -1,0 +1,1062 @@
+{
+ "_doc": "ORACLE for evals/ only (blueprint 11.1): true page+bbox of every trap string, computed from reportlab geometry (PDF points, top-left origin), never from a parser. Runtime code must not read this file.",
+ "documents": {
+  "VB_pricing.xlsx": {
+   "anchors": [
+    {
+     "cell": "D8",
+     "doc": "VB_pricing.xlsx",
+     "id": "VB.pricing.freight",
+     "kind": "xlsx_cell",
+     "sheet": "Pricing",
+     "text": "$0 - included",
+     "trap": "scope:freight_to_jobsite"
+    },
+    {
+     "cell": "B4",
+     "doc": "VB_pricing.xlsx",
+     "id": "VB.clar.kaic",
+     "kind": "xlsx_cell",
+     "sheet": "Clarifications",
+     "text": "65kAIC @ 480V frames",
+     "trap": "evidence_conflict:kaic"
+    },
+    {
+     "cell": "B12",
+     "doc": "VB_pricing.xlsx",
+     "id": "VB.clar.rigging",
+     "kind": "xlsx_cell",
+     "sheet": "Clarifications",
+     "text": "Rigging and setting by electrical contractor",
+     "trap": "exclusion:rigging_offload_set"
+    },
+    {
+     "cell": "B13",
+     "doc": "VB_pricing.xlsx",
+     "id": "VB.pricing.total",
+     "kind": "xlsx_cell",
+     "sheet": "Pricing",
+     "text": "Total $1,241,750",
+     "trap": "printed_total:V-B"
+    }
+   ],
+   "page_count": null
+  },
+  "VC_datasheet.pdf": {
+   "anchors": [],
+   "page_count": 1
+  },
+  "budget.xlsx": {
+   "anchors": [
+    {
+     "cell": "C3",
+     "doc": "budget.xlsx",
+     "id": "BUD.allow.freight_to_jobsite",
+     "kind": "xlsx_cell",
+     "sheet": "Leveling Allowances",
+     "text": "38500",
+     "trap": "allowance:freight_to_jobsite"
+    },
+    {
+     "cell": "C4",
+     "doc": "budget.xlsx",
+     "id": "BUD.allow.rigging_offload_set",
+     "kind": "xlsx_cell",
+     "sheet": "Leveling Allowances",
+     "text": "24000",
+     "trap": "allowance:rigging_offload_set"
+    },
+    {
+     "cell": "C5",
+     "doc": "budget.xlsx",
+     "id": "BUD.allow.seismic_cert_anchoring",
+     "kind": "xlsx_cell",
+     "sheet": "Leveling Allowances",
+     "text": "41200",
+     "trap": "allowance:seismic_cert_anchoring"
+    },
+    {
+     "cell": "C6",
+     "doc": "budget.xlsx",
+     "id": "BUD.allow.factory_witness_test",
+     "kind": "xlsx_cell",
+     "sheet": "Leveling Allowances",
+     "text": "18600",
+     "trap": "allowance:factory_witness_test"
+    },
+    {
+     "cell": "C7",
+     "doc": "budget.xlsx",
+     "id": "BUD.allow.startup_field_service",
+     "kind": "xlsx_cell",
+     "sheet": "Leveling Allowances",
+     "text": "15800",
+     "trap": "allowance:startup_field_service"
+    },
+    {
+     "cell": "C7",
+     "doc": "budget.xlsx",
+     "id": "BUD.cap",
+     "kind": "xlsx_cell",
+     "sheet": "Budget",
+     "text": "1450000",
+     "trap": "budget_cap"
+    }
+   ],
+   "page_count": null
+  },
+  "drawing_equipment_schedule.pdf": {
+   "anchors": [
+    {
+     "bbox": [
+      54.0,
+      154.5,
+      541.28,
+      184.5
+     ],
+     "cells": [
+      "SWGR-2A",
+      "480V, 5000A main service switchgear lineup",
+      "Phase 2",
+      "Electrical room 2"
+     ],
+     "doc": "drawing_equipment_schedule.pdf",
+     "id": "DWG-SWGR-2A",
+     "kind": "table_row",
+     "page": 1,
+     "text": "SWGR-2A 480V, 5000A main service switchgear lineup Phase 2 Electrical room 2",
+     "trap": "drawing:target"
+    },
+    {
+     "bbox": [
+      54.0,
+      184.5,
+      541.28,
+      214.5
+     ],
+     "cells": [
+      "SWGR-2B",
+      "480V, 3200A distribution switchgear lineup",
+      "Phase 3",
+      "Electrical room 3"
+     ],
+     "doc": "drawing_equipment_schedule.pdf",
+     "id": "DWG-SWGR-2B",
+     "kind": "table_row",
+     "page": 1,
+     "text": "SWGR-2B 480V, 3200A distribution switchgear lineup Phase 3 Electrical room 3",
+     "trap": "drawing:distractor"
+    }
+   ],
+   "page_count": 1
+  },
+  "quote_VA_northline.pdf": {
+   "anchors": [
+    {
+     "bbox": [
+      54.0,
+      154.0,
+      263.04,
+      165.0
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.alias",
+     "kind": "paragraph",
+     "page": 1,
+     "text": "Equipment: 480V Main Dist Swgr MSG-2",
+     "trap": "alias:quote_V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      659.89,
+      541.28,
+      687.89
+     ],
+     "cells": [
+      "1",
+      "Main section, 5000A drawout main breaker, LSIG",
+      "$286,400"
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.line1",
+     "kind": "table_row",
+     "page": 2,
+     "row_index": 1,
+     "table": "VA.pricing",
+     "text": "1 Main section, 5000A drawout main breaker, LSIG $286,400",
+     "trap": "lineitem:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      687.89,
+      541.28,
+      715.89
+     ],
+     "cells": [
+      "2",
+      "Tie section, 5000A drawout tie breaker",
+      "$214,300"
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.line2",
+     "kind": "table_row",
+     "page": 2,
+     "row_index": 2,
+     "table": "VA.pricing",
+     "text": "2 Tie section, 5000A drawout tie breaker $214,300",
+     "trap": "lineitem:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      715.89,
+      541.28,
+      743.89
+     ],
+     "cells": [
+      "3",
+      "Distribution sections (4), 1600-3200A drawout feeders",
+      "$498,700"
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.line3",
+     "kind": "table_row",
+     "page": 2,
+     "row_index": 3,
+     "table": "VA.pricing",
+     "text": "3 Distribution sections (4), 1600-3200A drawout feeders $498,700",
+     "trap": "lineitem:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      743.89,
+      541.28,
+      771.89
+     ],
+     "cells": [
+      "4",
+      "Metering & SCADA section",
+      "$61,200"
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.line4",
+     "kind": "table_row",
+     "page": 2,
+     "row_index": 4,
+     "table": "VA.pricing",
+     "text": "4 Metering & SCADA section $61,200",
+     "trap": "lineitem:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      110.0,
+      541.28,
+      138.0
+     ],
+     "cells": [
+      "5",
+      "Copper bus 5000A, silver-plated, 100kA braced",
+      "$74,300"
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.line5",
+     "kind": "table_row",
+     "page": 3,
+     "row_index": 5,
+     "table": "VA.pricing",
+     "text": "5 Copper bus 5000A, silver-plated, 100kA braced $74,300",
+     "trap": "lineitem:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      138.0,
+      541.28,
+      166.0
+     ],
+     "cells": [
+      "6",
+      "Startup & field service (3 visits)",
+      "$47,500"
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.line6",
+     "kind": "table_row",
+     "page": 3,
+     "row_index": 6,
+     "table": "VA.pricing",
+     "text": "6 Startup & field service (3 visits) $47,500",
+     "trap": "lineitem:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      182.0,
+      138.38,
+      193.0
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.total",
+     "kind": "paragraph",
+     "page": 3,
+     "text": "Total $1,128,400",
+     "trap": "printed_total:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      207.0,
+      516.42,
+      229.5
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.validity",
+     "kind": "paragraph",
+     "page": 3,
+     "text": "Prices are in US dollars. This quotation is valid for 30 days from its date, subject to the copper escalation clause on page 15."
+    },
+    {
+     "bbox": [
+      54.0,
+      84.0,
+      533.38,
+      106.5
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.p9.seismic",
+     "kind": "paragraph",
+     "page": 9,
+     "text": "Seismic: the equipment is IBC certified, Sds=1.0 (the certification documentation itself is covered by footnote 5 on page 14).",
+     "trap": "datasheet:seismic"
+    },
+    {
+     "bbox": [
+      54.0,
+      84.0,
+      283.24,
+      95.0
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.leadtime",
+     "kind": "paragraph",
+     "page": 12,
+     "text": "34-38 weeks ARO after approved submittals",
+     "trap": "lead_time:V-A"
+    },
+    {
+     "bbox": [
+      54.0,
+      642.89,
+      419.48,
+      650.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote1",
+     "kind": "footnote",
+     "page": 14,
+     "text": "1. Prices are in US dollars; applicable sales, use and similar taxes are shown separately on the invoice."
+    },
+    {
+     "bbox": [
+      54.0,
+      661.89,
+      414.63,
+      669.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote2",
+     "kind": "footnote",
+     "page": 14,
+     "text": "2. This quotation is valid for 30 days from its date, subject to the copper escalation clause on page 15."
+    },
+    {
+     "bbox": [
+      54.0,
+      680.89,
+      274.99,
+      688.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote3",
+     "kind": "footnote",
+     "page": 14,
+     "text": "3. Prices FOB factory; freight, offloading and rigging by others.",
+     "trap": "exclusion:freight_to_jobsite+rigging_offload_set"
+    },
+    {
+     "bbox": [
+      54.0,
+      699.89,
+      373.71,
+      707.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote4",
+     "kind": "footnote",
+     "page": 14,
+     "text": "4. Approval drawings are issued within the submittal preparation period stated on page 11."
+    },
+    {
+     "bbox": [
+      54.0,
+      718.89,
+      538.24,
+      736.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote5",
+     "kind": "footnote",
+     "page": 14,
+     "text": "5. Seismic certification documentation and anchorage calculations not included (the equipment is IBC certified per the page 9 data sheet; the certification submittal documents are excluded from the quoted price).",
+     "trap": "exclusion:seismic_cert_anchoring"
+    },
+    {
+     "bbox": [
+      54.0,
+      747.89,
+      215.41,
+      755.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote6",
+     "kind": "footnote",
+     "page": 14,
+     "text": "6. Witness testing available at additional cost.",
+     "trap": "exclusion:factory_witness_test"
+    },
+    {
+     "bbox": [
+      54.0,
+      766.89,
+      404.38,
+      774.89
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.footnote7",
+     "kind": "footnote",
+     "page": 14,
+     "text": "7. Field service visits beyond the three (3) visits in line 6 are charged at the then-current rate sheet."
+    },
+    {
+     "bbox": [
+      54.0,
+      84.0,
+      534.82,
+      119.0
+     ],
+     "doc": "quote_VA_northline.pdf",
+     "id": "VA.copper",
+     "kind": "paragraph",
+     "page": 15,
+     "text": "Copper escalation: the prices in this quotation are based on the average LME copper price in the month of this quotation. If that average price on the date of release for manufacture differs by more than 5 percent, the contract price is adjusted by the difference applied to the copper content of the equipment.",
+     "trap": "escalation:copper"
+    }
+   ],
+   "page_count": 16
+  },
+  "quote_VB_revB.pdf": {
+   "anchors": [
+    {
+     "bbox": [
+      54.0,
+      125.0,
+      528.67,
+      147.5
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.kaic",
+     "kind": "paragraph",
+     "page": 1,
+     "text": "Item #26-04: 100 kAIC frames per specification clause 2.2.B. The adder for the 100 kAIC frames is $52,600 on line 1.",
+     "trap": "revB:100kaic"
+    },
+    {
+     "bbox": [
+      54.0,
+      204.5,
+      541.28,
+      232.5
+     ],
+     "cells": [
+      "1",
+      "Item #26-04 switchgear lineup, complete",
+      "$1,165,550"
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.line1",
+     "kind": "table_row",
+     "page": 1,
+     "text": "1 Item #26-04 switchgear lineup, complete $1,165,550",
+     "trap": "lineitem:V-B-revB"
+    },
+    {
+     "bbox": [
+      54.0,
+      232.5,
+      541.28,
+      260.5
+     ],
+     "cells": [
+      "2",
+      "Freight FOB jobsite",
+      "$0 - included"
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.line2",
+     "kind": "table_row",
+     "page": 1,
+     "text": "2 Freight FOB jobsite $0 - included",
+     "trap": "lineitem:V-B-revB"
+    },
+    {
+     "bbox": [
+      54.0,
+      260.5,
+      541.28,
+      288.5
+     ],
+     "cells": [
+      "3",
+      "Seismic certification + anchorage calcs",
+      "$22,400"
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.line3",
+     "kind": "table_row",
+     "page": 1,
+     "text": "3 Seismic certification + anchorage calcs $22,400",
+     "trap": "lineitem:V-B-revB"
+    },
+    {
+     "bbox": [
+      54.0,
+      288.5,
+      541.28,
+      316.5
+     ],
+     "cells": [
+      "4",
+      "Factory witness test (2 attendees)",
+      "$0 - included"
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.line4",
+     "kind": "table_row",
+     "page": 1,
+     "text": "4 Factory witness test (2 attendees) $0 - included",
+     "trap": "lineitem:V-B-revB"
+    },
+    {
+     "bbox": [
+      54.0,
+      316.5,
+      541.28,
+      344.5
+     ],
+     "cells": [
+      "5",
+      "Startup & commissioning support",
+      "$106,400"
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.line5",
+     "kind": "table_row",
+     "page": 1,
+     "text": "5 Startup & commissioning support $106,400",
+     "trap": "lineitem:V-B-revB"
+    },
+    {
+     "bbox": [
+      54.0,
+      360.5,
+      138.38,
+      371.5
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.total",
+     "kind": "paragraph",
+     "page": 1,
+     "text": "Total $1,294,350",
+     "trap": "printed_total:V-B-revB"
+    },
+    {
+     "bbox": [
+      54.0,
+      84.0,
+      256.35,
+      95.0
+     ],
+     "doc": "quote_VB_revB.pdf",
+     "id": "VB.revB.leadtime",
+     "kind": "paragraph",
+     "page": 2,
+     "text": "30-34 weeks ARO approved submittals",
+     "trap": "lead_time:V-B-revB"
+    }
+   ],
+   "page_count": 2
+  },
+  "quote_VC_cobalt_scan.pdf": {
+   "anchors": [
+    {
+     "bbox": [
+      47.77,
+      115.96,
+      535.2,
+      138.17
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.line1",
+     "kind": "table_row",
+     "page": 2,
+     "skew_deg": 1.2,
+     "text": "1 Main Switchgear 2A, complete per spec, delivered & set $1,329,000",
+     "trap": "lineitem:V-C"
+    },
+    {
+     "bbox": [
+      435.95,
+      149.96,
+      535.93,
+      165.04
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.total",
+     "kind": "paragraph",
+     "page": 2,
+     "skew_deg": 1.2,
+     "text": "Total $1,329,000",
+     "trap": "printed_total:V-C"
+    },
+    {
+     "bbox": [
+      49.28,
+      188.14,
+      527.99,
+      225.15
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.scope",
+     "kind": "paragraph",
+     "page": 2,
+     "skew_deg": 1.2,
+     "text": "The price includes freight, delivered to site; rigging, offloading and setting; and startup and field service.",
+     "trap": "scope:V-C"
+    },
+    {
+     "bbox": [
+      50.05,
+      225.88,
+      492.76,
+      262.14
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.leadtime",
+     "kind": "paragraph",
+     "page": 2,
+     "skew_deg": 1.2,
+     "text": "Ship 10/15/2027 provided approved submittals returned by 03/05/2027; day-for-day thereafter.",
+     "trap": "lead_time:V-C"
+    },
+    {
+     "bbox": [
+      47.14,
+      90.91,
+      298.79,
+      108.17
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.standard",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Standard: UL 1558 / ANSI C37.20.1 - Complies"
+    },
+    {
+     "bbox": [
+      47.63,
+      113.75,
+      306.6,
+      131.17
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.interrupting_rating",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Interrupting rating: 100 kAIC at 480 V - Complies"
+    },
+    {
+     "bbox": [
+      48.11,
+      138.1,
+      242.4,
+      154.16
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.main_bus",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Main bus: 5000 A copper - Complies"
+    },
+    {
+     "bbox": [
+      48.59,
+      157.79,
+      400.86,
+      177.16
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.breaker",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Breaker: drawout ANSI power circuit breaker, LSIG trip - Complies"
+    },
+    {
+     "bbox": [
+      49.07,
+      180.74,
+      403.32,
+      200.15
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.arc-flash_mitigation",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Arc-flash mitigation: maintenance mode switch (ERMS) - Complies"
+    },
+    {
+     "bbox": [
+      49.55,
+      203.47,
+      416.2,
+      223.15
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.seismic",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Seismic: IBC certified, Sds=1.0 - certification documentation included"
+    },
+    {
+     "bbox": [
+      50.03,
+      227.1,
+      386.35,
+      246.14
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.factory_witness_test",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Factory witness test: owner witness test, 2 attendees - included"
+    },
+    {
+     "bbox": [
+      50.52,
+      253.34,
+      232.12,
+      269.14
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.finish",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Finish: ANSI 49 medium light gray",
+     "trap": "finish:V-C"
+    },
+    {
+     "bbox": [
+      51.0,
+      276.53,
+      223.25,
+      292.13
+     ],
+     "doc": "quote_VC_cobalt_scan.pdf",
+     "dpi": 200,
+     "id": "VC.matrix.warranty",
+     "kind": "paragraph",
+     "page": 3,
+     "skew_deg": 1.2,
+     "text": "Warranty: 24 months - Complies"
+    }
+   ],
+   "page_count": 3
+  },
+  "quote_VX_apex.pdf": {
+   "anchors": [
+    {
+     "bbox": [
+      54.0,
+      163.5,
+      541.28,
+      191.5
+     ],
+     "cells": [
+      "1",
+      "5000A 480V switchgear lineup, complete",
+      "$1,150,000"
+     ],
+     "doc": "quote_VX_apex.pdf",
+     "id": "VX.line1",
+     "kind": "table_row",
+     "page": 1,
+     "text": "1 5000A 480V switchgear lineup, complete $1,150,000",
+     "trap": "lineitem:V-X"
+    },
+    {
+     "bbox": [
+      54.0,
+      207.5,
+      138.38,
+      218.5
+     ],
+     "doc": "quote_VX_apex.pdf",
+     "id": "VX.total",
+     "kind": "paragraph",
+     "page": 1,
+     "text": "Total $1,150,000",
+     "trap": "printed_total:V-X"
+    }
+   ],
+   "page_count": 1
+  },
+  "spec_26_23_00.pdf": {
+   "anchors": [
+    {
+     "bbox": [
+      78.0,
+      167.5,
+      504.0,
+      190.0
+     ],
+     "clause": "1.8.A",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-10",
+     "kind": "list_item",
+     "page": 2,
+     "text": "1.8.A Manufacturer's warranty: not less than 24 months from the date of Substantial Completion, covering defects in materials and workmanship. [R-10]",
+     "trap": "spec_clause:warranty_months"
+    },
+    {
+     "bbox": [
+      78.0,
+      105.0,
+      524.29,
+      127.5
+     ],
+     "clause": "2.1.A",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-01",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.1.A Switchgear shall comply with UL 1558 / ANSI C37.20.1 for metal-enclosed drawout low-voltage power circuit breaker switchgear. [R-01]",
+     "trap": "spec_clause:standard"
+    },
+    {
+     "bbox": [
+      78.0,
+      167.5,
+      532.66,
+      190.0
+     ],
+     "clause": "2.2.B",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-02",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.2.B Interrupting rating: not less than 100 kAIC symmetrical at 480 V for every breaker and for the bus bracing. [R-02]",
+     "trap": "spec_clause:interrupting_rating_kA_480V"
+    },
+    {
+     "bbox": [
+      78.0,
+      197.0,
+      317.56,
+      207.0
+     ],
+     "clause": "2.2.C",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-03",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.2.C Main bus ampacity: not less than 5000 A. [R-03]",
+     "trap": "spec_clause:main_bus_ampacity_A"
+    },
+    {
+     "bbox": [
+      78.0,
+      214.0,
+      401.47,
+      224.0
+     ],
+     "clause": "2.2.D",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-04",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.2.D Bus material: copper, silver-plated at joints and connections. [R-04]",
+     "trap": "spec_clause:bus_material"
+    },
+    {
+     "bbox": [
+      78.0,
+      247.0,
+      536.51,
+      269.5
+     ],
+     "clause": "2.3.A",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-05",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.3.A Breakers: drawout ANSI power circuit breaker, LSIG trip (long-time, short-time, instantaneous and ground-fault functions). [R-05]",
+     "trap": "spec_clause:breaker_type"
+    },
+    {
+     "bbox": [
+      78.0,
+      357.0,
+      505.39,
+      379.5
+     ],
+     "clause": "2.3.F",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-06",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.3.F Arc-flash mitigation: provide a maintenance mode switch (ERMS) on each main and feeder breaker. [R-06]",
+     "trap": "spec_clause:arc_flash_mitigation"
+    },
+    {
+     "bbox": [
+      78.0,
+      402.5,
+      529.03,
+      425.0
+     ],
+     "clause": "2.5.A",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-07",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.5.A Seismic qualification: equipment shall be IBC certified, Sds=1.0, with certification documentation and anchorage calculations. [R-07]",
+     "trap": "spec_clause:seismic_certification"
+    },
+    {
+     "bbox": [
+      78.0,
+      465.0,
+      462.6,
+      475.0
+     ],
+     "clause": "2.6.B",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-09",
+     "kind": "list_item",
+     "page": 9,
+     "text": "2.6.B Finish: ANSI 61 light gray, applied over a corrosion-resistant pretreatment. [R-09]",
+     "trap": "spec_clause:finish"
+    },
+    {
+     "bbox": [
+      78.0,
+      105.0,
+      535.14,
+      115.0
+     ],
+     "clause": "3.2.A",
+     "doc": "spec_26_23_00.pdf",
+     "id": "R-08",
+     "kind": "list_item",
+     "page": 19,
+     "text": "3.2.A Factory witness test: owner witness test, 2 attendees. Give 14 days' notice of the test date. [R-08]",
+     "trap": "spec_clause:factory_witness_test"
+    }
+   ],
+   "page_count": 22
+  }
+ },
+ "emails": {
+  "email_VA_confirm.eml": {
+   "in_reply_to": "<amber-clarify-V-A-001@amber.invalid>",
+   "message_id": "<va-confirm-0001@northline-electrical-supply.invalid>"
+  },
+  "email_VA_quote.eml": {
+   "in_reply_to": "<amber-rfq-V-A-001@amber.invalid>",
+   "message_id": "<va-quote-a-0001@northline-electrical-supply.invalid>"
+  },
+  "email_VB_quote.eml": {
+   "in_reply_to": "<amber-rfq-V-B-001@amber.invalid>",
+   "message_id": "<vb-quote-a-0001@meridian-power-systems.invalid>"
+  },
+  "email_VB_quote_redelivery.eml": {
+   "in_reply_to": "<amber-rfq-V-B-001@amber.invalid>",
+   "message_id": "<vb-quote-a-0001@meridian-power-systems.invalid>"
+  },
+  "email_VB_revB.eml": {
+   "in_reply_to": "<amber-clarify-V-B-001@amber.invalid>",
+   "message_id": "<vb-quote-b-0001@meridian-power-systems.invalid>"
+  },
+  "email_VC_datasheet.eml": {
+   "in_reply_to": "<amber-clarify-V-C-001@amber.invalid>",
+   "message_id": "<vc-datasheet-0001@cobalt-switchgear-co.invalid>"
+  },
+  "email_VC_quote.eml": {
+   "in_reply_to": "<amber-rfq-V-C-001@amber.invalid>",
+   "message_id": "<vc-quote-a-0001@cobalt-switchgear-co.invalid>"
+  },
+  "email_VD_nobid.eml": {
+   "in_reply_to": "<amber-rfq-V-D-001@amber.invalid>",
+   "message_id": "<vd-nobid-0001@ridgeway-electric-mfg.invalid>"
+  },
+  "email_VX_unsolicited.eml": {
+   "in_reply_to": null,
+   "message_id": "<vx-unsolicited-0001@apex-gear-partners.invalid>"
+  }
+ },
+ "fixed_message_ids": {
+  "clarification": {
+   "V-A": "<amber-clarify-V-A-001@amber.invalid>",
+   "V-B": "<amber-clarify-V-B-001@amber.invalid>",
+   "V-C": "<amber-clarify-V-C-001@amber.invalid>"
+  },
+  "rfq": {
+   "V-A": "<amber-rfq-V-A-001@amber.invalid>",
+   "V-B": "<amber-rfq-V-B-001@amber.invalid>",
+   "V-C": "<amber-rfq-V-C-001@amber.invalid>",
+   "V-D": "<amber-rfq-V-D-001@amber.invalid>"
+  }
+ },
+ "page_h": 841.8897637795277,
+ "page_w": 595.2755905511812,
+ "scan": {
+  "dpi": 200,
+  "noise_sigma": 5.0,
+  "seed": 20261208,
+  "skew_deg": 1.2
+ },
+ "version": 1
+}

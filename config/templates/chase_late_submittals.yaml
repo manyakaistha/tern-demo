@@ -1,0 +1,76 @@
+# Job type #2: chase every submittal more than N days late, on the same harness, ledger, HITL and connectors.
+# The as-of date and overdue threshold arrive as an uploaded `submittal_context` artifact
+# ({"as_of_date": "YYYY-MM-DD", "overdue_days": N}); nothing reads the wall clock. Recipients come only from the
+# ERP: vendors from the vendor master, roles from the ERP project directory. Follow-ups are approved with their exact text, then sent through the idempotency ledger.
+job_type: chase_late_submittals
+description: "Find open submittals more than N days late as of an explicit date, group by ball-in-court, and send one approved follow-up per party."
+# Project-wide by default (R-03). A package and/or spec section only narrows the gating note on the follow-ups.
+params: []
+optional_params: [package_id, spec_section]
+nodes:
+  - id: directory
+    type: mcp.call
+    params:
+      server: mcp-erp
+      tool: list_vendors
+      args: {prequalified_only: true}
+  - id: parties
+    type: mcp.call
+    params:
+      server: mcp-erp
+      tool: list_project_parties
+      args: {}
+  - id: need_date
+    when: package_id
+    type: mcp.call
+    params:
+      server: mcp-schedule
+      tool: need_date
+      args: {package_id: "{package_id}"}
+  - id: await_context
+    type: wait.event
+    params:
+      where: {event_kind: document_uploaded, kind: submittal_context}
+  - id: window
+    type: submittals.context
+    after: [await_context]
+    params: {logical_name: submittal_context}
+  - id: late
+    type: submittals.select
+    after: [window, directory]
+    params: {context: window, directory: directory}
+  - id: hitl_followups
+    type: submittals.approval
+    after: [late, need_date, parties]
+    params: {selected: late, directory: directory, parties: parties, need_date: need_date, package_id: "{package_id}", spec_section: "{spec_section}"}
+  - id: chase
+    type: submittals.chase
+    after: [hitl_followups]
+    params: {approval: hitl_followups, selected: late, directory: directory, parties: parties, need_date: need_date, package_id: "{package_id}", spec_section: "{spec_section}"}
+  - id: report
+    type: submittals.report
+    after: [chase]
+    params: {selected: late, chase: chase}
+  # Reply loop (R-17/R-18/R-19). A no-op unless the submittal_context artifact sets "await_replies": true, so the
+  # chase-only run still ends with its report. Replies are read deterministically, the exact update_submittal effects
+  # go through their own approval (receipts), and the ERP log is then updated through the ledger.
+  - id: replies
+    type: submittals.replies
+    after: [chase, window, late]
+    params: {window: window, chase: chase, selected: late}
+  - id: exposure
+    type: submittals.exposure
+    after: [replies, need_date]
+    params: {replies: replies, need_date: need_date, package_id: "{package_id}", spec_section: "{spec_section}"}
+  - id: hitl_log
+    type: submittals.reply_approval
+    after: [exposure]
+    params: {exposure: exposure}
+  - id: log_update
+    type: submittals.log_update
+    after: [hitl_log]
+    params: {approval: hitl_log, exposure: exposure}
+  - id: reply_report
+    type: submittals.reply_report
+    after: [log_update]
+    params: {exposure: exposure, log_update: log_update}

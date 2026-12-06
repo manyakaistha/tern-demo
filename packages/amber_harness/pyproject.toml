@@ -1,0 +1,18 @@
+[project]
+name = "amber-harness"
+version = "0.1.0"
+description = "Durable event-sourced engine: single-owner SQLite WAL store, DAG scheduler, ledger, invalidation, HITL, telemetry."
+requires-python = ">=3.12,<3.14"
+dependencies = ["amber-schemas", "amber-connectors-sdk", "amber-specialist-common", "reportlab", "mcp==2.3.0", "networkx==3.7", "pyyaml>=6"]
+
+[project.scripts]
+amber-worker = "amber_harness.cli:main"
+
+[tool.uv.sources]
+amber-schemas = { workspace = true }
+amber-connectors-sdk = { workspace = true }
+amber-specialist-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9"]
+build-backend = "uv_build"

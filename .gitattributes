@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Byte-exact fixtures: never convert (sha256 of these files is asserted)
+fixtures/rendered/** -text

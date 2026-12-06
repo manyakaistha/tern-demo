@@ -1,0 +1,2069 @@
+{
+ "note": "Recorded from GET /api/activity of scripts/demo.py (procurement waiting on the award decision; submittal chase finished). Used by evals/test_activity_story.py.",
+ "jobs": [
+  {
+   "job_id": "job_01M95KB0WQJYDCTEYDD8ZW1HQX",
+   "title": "Procure the Alpha 480V main switchgear package",
+   "job_type": "procure_package",
+   "status": "WAITING_HUMAN",
+   "started_at": "2026-12-06T11:55:28.023Z",
+   "ended_at": null,
+   "updated_at": "2026-12-06T11:55:38.499Z",
+   "last_event_seq": 221,
+   "spent_usd": 0.0,
+   "open_hitl": 1,
+   "current": {
+    "step_id": "hitl:hitl_QAZM0PVTBVVB5NDQWWR6WKA1ZJ",
+    "kind": "approval",
+    "label": "Your decision: Approve Cobalt Switchgear Co. (SYNTHETIC) Rev A",
+    "status": "waiting",
+    "started_at": "2026-12-06T11:55:38.499Z",
+    "detail": "Waiting for a decision",
+    "path": [
+     "Review award"
+    ],
+    "running": 0,
+    "waiting": 1
+   },
+   "killable": true,
+   "counts": {
+    "done": 41,
+    "running": 0,
+    "waiting": 1,
+    "failed": 0,
+    "cancelled": 0,
+    "pending": 1,
+    "calls": 25
+   },
+   "cancellation": null,
+   "steps": [
+    {
+     "id": "sys:1",
+     "kind": "system",
+     "label": "Job created",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.024Z",
+     "ended_at": "2026-12-06T11:55:28.024Z",
+     "duration_ms": 0,
+     "detail": "Procure the Alpha 480V main switchgear package",
+     "meta": {
+      "seq": 1,
+      "event_type": "JOB_CREATED"
+     },
+     "children": []
+    },
+    {
+     "id": "plan:2",
+     "kind": "plan",
+     "label": "Prepared the plan",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.025Z",
+     "ended_at": "2026-12-06T11:55:28.025Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "seq": 2
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_context",
+     "kind": "node",
+     "label": "Collect project inputs",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.026Z",
+     "ended_at": "2026-12-06T11:55:28.076Z",
+     "duration_ms": 50,
+     "detail": null,
+     "meta": {
+      "node_id": "await_context",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:directory",
+     "kind": "node",
+     "label": "Find qualified vendors",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.026Z",
+     "ended_at": "2026-12-06T11:55:28.066Z",
+     "duration_ms": 40,
+     "detail": null,
+     "meta": {
+      "node_id": "directory",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB0WVT81F0E480R2GRJQJ",
+       "kind": "tool_call",
+       "label": "ERP: list vendors",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.027Z",
+       "ended_at": "2026-12-06T11:55:28.050625Z",
+       "duration_ms": 20,
+       "detail": null,
+       "meta": {
+        "server": "mcp-erp",
+        "tool": "list_vendors",
+        "attempt": 1,
+        "span_id": "span_01M95KB0WVT81F0E480R2GRJQJ",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:need_date",
+     "kind": "node",
+     "label": "Get required delivery date",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.027Z",
+     "ended_at": "2026-12-06T11:55:28.067Z",
+     "duration_ms": 40,
+     "detail": null,
+     "meta": {
+      "node_id": "need_date",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB0WV5ZS946W5Z3FG00JV",
+       "kind": "tool_call",
+       "label": "Schedule: need date",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.027Z",
+       "ended_at": "2026-12-06T11:55:28.066839Z",
+       "duration_ms": 36,
+       "detail": null,
+       "meta": {
+        "server": "mcp-schedule",
+        "tool": "need_date",
+        "attempt": 1,
+        "span_id": "span_01M95KB0WV5ZS946W5Z3FG00JV",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:hitl_plan",
+     "kind": "node",
+     "label": "Your decision: Approve RFQs for 480V, 5000A main service switchgear lineup, UL 1558 metal-enclosed drawo\u2026",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.068Z",
+     "ended_at": "2026-12-06T11:55:28.112Z",
+     "duration_ms": 44,
+     "detail": null,
+     "meta": {
+      "node_id": "hitl_plan",
+      "node_type": "hitl.approval",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "hitl:hitl_B5381FCXG32H9RTYMGDZFH2HTB",
+       "kind": "approval",
+       "label": "Your decision: Approve RFQs for 480V, 5000A main service switchgear lineup, UL 1558 metal-enclosed drawo\u2026",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.070Z",
+       "ended_at": "2026-12-06T11:55:28.109Z",
+       "duration_ms": 39,
+       "detail": "Approved by alpha-reviewer",
+       "meta": {
+        "hitl_id": "hitl_B5381FCXG32H9RTYMGDZFH2HTB",
+        "severity": "HIGH"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "sys:18",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.073Z",
+     "ended_at": "2026-12-06T11:55:28.073Z",
+     "duration_ms": 0,
+     "detail": "document_uploaded",
+     "meta": {
+      "seq": 18,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:19",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.073Z",
+     "ended_at": "2026-12-06T11:55:28.073Z",
+     "duration_ms": 0,
+     "detail": "procurement_context",
+     "meta": {
+      "seq": 19,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:20",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.073Z",
+     "ended_at": "2026-12-06T11:55:28.073Z",
+     "duration_ms": 0,
+     "detail": "specification",
+     "meta": {
+      "seq": 20,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:21",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.073Z",
+     "ended_at": "2026-12-06T11:55:28.073Z",
+     "duration_ms": 0,
+     "detail": "allowances",
+     "meta": {
+      "seq": 21,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "node:allowances",
+     "kind": "node",
+     "label": "Read pricing allowances",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.077Z",
+     "ended_at": "2026-12-06T11:55:28.368Z",
+     "duration_ms": 291,
+     "detail": null,
+     "meta": {
+      "node_id": "allowances",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB0YD1JWCPSX42KRD74B4",
+       "kind": "tool_call",
+       "label": "Document reader: parse xlsx",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.077Z",
+       "ended_at": "2026-12-06T11:55:28.367262Z",
+       "duration_ms": 288,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_xlsx",
+        "attempt": 1,
+        "span_id": "span_01M95KB0YD1JWCPSX42KRD74B4",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:project_context",
+     "kind": "node",
+     "label": "Check project requirements",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.077Z",
+     "ended_at": "2026-12-06T11:55:28.078Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "project_context",
+      "node_type": "procurement.context",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:spec",
+     "kind": "node",
+     "label": "Read specification",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.077Z",
+     "ended_at": "2026-12-06T11:55:30.368Z",
+     "duration_ms": 2291,
+     "detail": null,
+     "meta": {
+      "node_id": "spec",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB0YERZ50T37ZZ250GT4W",
+       "kind": "tool_call",
+       "label": "Document reader: parse document",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.079Z",
+       "ended_at": "2026-12-06T11:55:30.364860Z",
+       "duration_ms": 2284,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_document",
+        "attempt": 1,
+        "span_id": "span_01M95KB0YERZ50T37ZZ250GT4W",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:rfq_send:V-A",
+     "kind": "node",
+     "label": "Send quote request \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.113Z",
+     "ended_at": "2026-12-06T11:55:28.135Z",
+     "duration_ms": 22,
+     "detail": null,
+     "meta": {
+      "node_id": "rfq_send:V-A",
+      "node_type": "email.rfq",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": [
+      {
+       "id": "effect:1bdf3917f4e164f490f2654fb284be27980efcb1b47b3983645f991c7c83f8f6",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.114Z",
+       "ended_at": "2026-12-06T11:55:28.132Z",
+       "duration_ms": 18,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<1c8cc1e9c68af6d67a505193b04a7e9212726e2fc0182ca35d74a986f40780c1@amber.local>"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:rfq_send:V-B",
+     "kind": "node",
+     "label": "Send quote request \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.114Z",
+     "ended_at": "2026-12-06T11:55:28.138Z",
+     "duration_ms": 24,
+     "detail": null,
+     "meta": {
+      "node_id": "rfq_send:V-B",
+      "node_type": "email.rfq",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": [
+      {
+       "id": "effect:ba107ef0345d0f69008547769e0b2b3f608728f2bac68accd73d93548857da5d",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.116Z",
+       "ended_at": "2026-12-06T11:55:28.134Z",
+       "duration_ms": 18,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<305e9bbbe524c9d59bdf30c5812899b311025cebec704f56ddcd5d1dedf4cefb@amber.local>"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "sys:48",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.134Z",
+     "ended_at": "2026-12-06T11:55:28.134Z",
+     "duration_ms": 0,
+     "detail": "vendor_email",
+     "meta": {
+      "seq": 48,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:49",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.134Z",
+     "ended_at": "2026-12-06T11:55:28.134Z",
+     "duration_ms": 0,
+     "detail": "quote:Northline Electrical Supply (SYNTHETIC)",
+     "meta": {
+      "seq": 49,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:54",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.140Z",
+     "ended_at": "2026-12-06T11:55:28.140Z",
+     "duration_ms": 0,
+     "detail": "vendor_email",
+     "meta": {
+      "seq": 54,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:55",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.140Z",
+     "ended_at": "2026-12-06T11:55:28.140Z",
+     "duration_ms": 0,
+     "detail": "quote:Meridian Power Systems (SYNTHETIC)",
+     "meta": {
+      "seq": 55,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "node:rfq_send:V-C",
+     "kind": "node",
+     "label": "Send quote request \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.141Z",
+     "ended_at": "2026-12-06T11:55:28.149Z",
+     "duration_ms": 8,
+     "detail": null,
+     "meta": {
+      "node_id": "rfq_send:V-C",
+      "node_type": "email.rfq",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": [
+      {
+       "id": "effect:0dda5027350c2c662f2f1a14e3084451b7cd107a0136f428e1a251afb8665c03",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.142Z",
+       "ended_at": "2026-12-06T11:55:28.148Z",
+       "duration_ms": 6,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<bb9050b40bb2aedcdeb8af35063a9549eefbac7fc87592635e907fa2b162b43f@amber.local>"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:rfq_send:V-D",
+     "kind": "node",
+     "label": "Send quote request \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.141Z",
+     "ended_at": "2026-12-06T11:55:28.150Z",
+     "duration_ms": 9,
+     "detail": null,
+     "meta": {
+      "node_id": "rfq_send:V-D",
+      "node_type": "email.rfq",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": [
+      {
+       "id": "effect:0d4c29002eca77516c8b140928b69054326448fe502a1bba61b590865134444c",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:28.142Z",
+       "ended_at": "2026-12-06T11:55:28.148Z",
+       "duration_ms": 6,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<e0faf7edeb9ac7f684d495bbbdef9742b96ac4507c1b019dea11f26a932d37ea@amber.local>"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:await_quote:V-A",
+     "kind": "node",
+     "label": "Wait for quote \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.152Z",
+     "ended_at": "2026-12-06T11:55:28.161Z",
+     "duration_ms": 9,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote:V-A",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote:V-B",
+     "kind": "node",
+     "label": "Wait for quote \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.152Z",
+     "ended_at": "2026-12-06T11:55:28.164Z",
+     "duration_ms": 12,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote:V-B",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote:V-C",
+     "kind": "node",
+     "label": "Wait for quote \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.154Z",
+     "ended_at": "2026-12-06T11:55:28.179Z",
+     "duration_ms": 25,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote:V-C",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote:V-D",
+     "kind": "node",
+     "label": "Wait for quote \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.154Z",
+     "ended_at": "2026-12-06T11:55:28.188Z",
+     "duration_ms": 34,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote:V-D",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "sys:80",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.165Z",
+     "ended_at": "2026-12-06T11:55:28.165Z",
+     "duration_ms": 0,
+     "detail": "vendor_email",
+     "meta": {
+      "seq": 80,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:81",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.166Z",
+     "ended_at": "2026-12-06T11:55:28.166Z",
+     "duration_ms": 0,
+     "detail": "quote:Cobalt Switchgear Co. (SYNTHETIC)",
+     "meta": {
+      "seq": 81,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind_gate:V-A",
+     "kind": "node",
+     "label": "Decide whether to send a reminder \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.172Z",
+     "ended_at": "2026-12-06T11:55:28.173Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "remind_gate:V-A",
+      "node_type": "quote.remind_approval",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind_gate:V-B",
+     "kind": "node",
+     "label": "Decide whether to send a reminder \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.172Z",
+     "ended_at": "2026-12-06T11:55:28.174Z",
+     "duration_ms": 2,
+     "detail": null,
+     "meta": {
+      "node_id": "remind_gate:V-B",
+      "node_type": "quote.remind_approval",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "sys:89",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.175Z",
+     "ended_at": "2026-12-06T11:55:28.175Z",
+     "duration_ms": 0,
+     "detail": "vendor_email",
+     "meta": {
+      "seq": 89,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:90",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.175Z",
+     "ended_at": "2026-12-06T11:55:28.175Z",
+     "duration_ms": 0,
+     "detail": "quote:V-X",
+     "meta": {
+      "seq": 90,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind:V-A",
+     "kind": "node",
+     "label": "Send reminder \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.177Z",
+     "ended_at": "2026-12-06T11:55:28.177Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "node_id": "remind:V-A",
+      "node_type": "email.remind",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": []
+    },
+    {
+     "id": "sys:97",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.180Z",
+     "ended_at": "2026-12-06T11:55:28.180Z",
+     "duration_ms": 0,
+     "detail": "vendor_email",
+     "meta": {
+      "seq": 97,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:98",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.180Z",
+     "ended_at": "2026-12-06T11:55:28.180Z",
+     "duration_ms": 0,
+     "detail": "quote:Ridgeway Electric Mfg. (SYNTHETIC)",
+     "meta": {
+      "seq": 98,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind:V-B",
+     "kind": "node",
+     "label": "Send reminder \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.181Z",
+     "ended_at": "2026-12-06T11:55:28.182Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "remind:V-B",
+      "node_type": "email.remind",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_2:V-A",
+     "kind": "node",
+     "label": "Wait for reminder reply \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.181Z",
+     "ended_at": "2026-12-06T11:55:28.191Z",
+     "duration_ms": 10,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_2:V-A",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind_gate:V-C",
+     "kind": "node",
+     "label": "Decide whether to send a reminder \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.184Z",
+     "ended_at": "2026-12-06T11:55:28.185Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "remind_gate:V-C",
+      "node_type": "quote.remind_approval",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_2:V-B",
+     "kind": "node",
+     "label": "Wait for reminder reply \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.187Z",
+     "ended_at": "2026-12-06T11:55:28.195Z",
+     "duration_ms": 8,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_2:V-B",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind:V-C",
+     "kind": "node",
+     "label": "Send reminder \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.191Z",
+     "ended_at": "2026-12-06T11:55:28.192Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "remind:V-C",
+      "node_type": "email.remind",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind_gate:V-D",
+     "kind": "node",
+     "label": "Decide whether to send a reminder \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.193Z",
+     "ended_at": "2026-12-06T11:55:28.193Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "node_id": "remind_gate:V-D",
+      "node_type": "quote.remind_approval",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_final:V-A",
+     "kind": "node",
+     "label": "Wait for final reply \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.196Z",
+     "ended_at": "2026-12-06T11:55:28.202Z",
+     "duration_ms": 6,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_final:V-A",
+      "node_type": "quote.escalate_wait",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_2:V-C",
+     "kind": "node",
+     "label": "Wait for reminder reply \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.196Z",
+     "ended_at": "2026-12-06T11:55:28.201Z",
+     "duration_ms": 5,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_2:V-C",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:remind:V-D",
+     "kind": "node",
+     "label": "Send reminder \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.198Z",
+     "ended_at": "2026-12-06T11:55:28.198Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "node_id": "remind:V-D",
+      "node_type": "email.remind",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_final:V-B",
+     "kind": "node",
+     "label": "Wait for final reply \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.199Z",
+     "ended_at": "2026-12-06T11:55:28.205Z",
+     "duration_ms": 6,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_final:V-B",
+      "node_type": "quote.escalate_wait",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_2:V-D",
+     "kind": "node",
+     "label": "Wait for reminder reply \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.202Z",
+     "ended_at": "2026-12-06T11:55:28.207Z",
+     "duration_ms": 5,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_2:V-D",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_final:V-C",
+     "kind": "node",
+     "label": "Wait for final reply \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.204Z",
+     "ended_at": "2026-12-06T11:55:28.208Z",
+     "duration_ms": 4,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_final:V-C",
+      "node_type": "quote.escalate_wait",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_quote_final:V-D",
+     "kind": "node",
+     "label": "Wait for final reply \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:28.208Z",
+     "ended_at": "2026-12-06T11:55:28.211Z",
+     "duration_ms": 3,
+     "detail": null,
+     "meta": {
+      "node_id": "await_quote_final:V-D",
+      "node_type": "quote.escalate_wait",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:quote:V-A",
+     "kind": "node",
+     "label": "Review vendor quote \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:30.369Z",
+     "ended_at": "2026-12-06T11:55:32.732Z",
+     "duration_ms": 2363,
+     "detail": null,
+     "meta": {
+      "node_id": "quote:V-A",
+      "node_type": "procurement.quote",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB362R27NBE9VZZ2FG88M",
+       "kind": "tool_call",
+       "label": "Document reader: parse email",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.371Z",
+       "ended_at": "2026-12-06T11:55:30.406714Z",
+       "duration_ms": 33,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_email",
+        "attempt": 1,
+        "span_id": "span_01M95KB362R27NBE9VZZ2FG88M",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB3770VPMTPWCJ8TFDDNA",
+       "kind": "tool_call",
+       "label": "Document reader: parse document",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.408Z",
+       "ended_at": "2026-12-06T11:55:32.037820Z",
+       "duration_ms": 1628,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_document",
+        "attempt": 1,
+        "span_id": "span_01M95KB3770VPMTPWCJ8TFDDNA",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB4TB9TRBKH8JDD7GFZZ7",
+       "kind": "tool_call",
+       "label": "Bid comparison: extract quote",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:32.043Z",
+       "ended_at": "2026-12-06T11:55:32.093189Z",
+       "duration_ms": 49,
+       "detail": null,
+       "meta": {
+        "server": "mcp-bid-leveler",
+        "tool": "extract_quote",
+        "attempt": 1,
+        "span_id": "span_01M95KB4TB9TRBKH8JDD7GFZZ7",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB5EADDRKSKSPKK3K07DH",
+       "kind": "tool_call",
+       "label": "Spec checker: check compliance",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:32.682Z",
+       "ended_at": "2026-12-06T11:55:32.730674Z",
+       "duration_ms": 44,
+       "detail": null,
+       "meta": {
+        "server": "mcp-spec-compliance",
+        "tool": "check_compliance",
+        "attempt": 1,
+        "span_id": "span_01M95KB5EADDRKSKSPKK3K07DH",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:quote:V-B",
+     "kind": "node",
+     "label": "Review vendor quote \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:30.369Z",
+     "ended_at": "2026-12-06T11:55:31.080Z",
+     "duration_ms": 711,
+     "detail": null,
+     "meta": {
+      "node_id": "quote:V-B",
+      "node_type": "procurement.quote",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB363DS42J04XG4EPDENA",
+       "kind": "tool_call",
+       "label": "Document reader: parse email",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.371Z",
+       "ended_at": "2026-12-06T11:55:30.408515Z",
+       "duration_ms": 35,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_email",
+        "attempt": 1,
+        "span_id": "span_01M95KB363DS42J04XG4EPDENA",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB379CGJMEHP96NQCDMBW",
+       "kind": "tool_call",
+       "label": "Document reader: parse xlsx",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.410Z",
+       "ended_at": "2026-12-06T11:55:30.869199Z",
+       "duration_ms": 454,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_xlsx",
+        "attempt": 1,
+        "span_id": "span_01M95KB379CGJMEHP96NQCDMBW",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB3NQ418X6WVSW6C6M9EP",
+       "kind": "tool_call",
+       "label": "Bid comparison: extract quote",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.871Z",
+       "ended_at": "2026-12-06T11:55:30.905540Z",
+       "duration_ms": 33,
+       "detail": null,
+       "meta": {
+        "server": "mcp-bid-leveler",
+        "tool": "extract_quote",
+        "attempt": 1,
+        "span_id": "span_01M95KB3NQ418X6WVSW6C6M9EP",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB3TN9QV628XC5XDJ8QN1",
+       "kind": "tool_call",
+       "label": "Spec checker: check compliance",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:31.029Z",
+       "ended_at": "2026-12-06T11:55:31.079019Z",
+       "duration_ms": 48,
+       "detail": null,
+       "meta": {
+        "server": "mcp-spec-compliance",
+        "tool": "check_compliance",
+        "attempt": 1,
+        "span_id": "span_01M95KB3TN9QV628XC5XDJ8QN1",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:quote:V-C",
+     "kind": "node",
+     "label": "Review vendor quote \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:30.369Z",
+     "ended_at": "2026-12-06T11:55:38.150Z",
+     "duration_ms": 7781,
+     "detail": null,
+     "meta": {
+      "node_id": "quote:V-C",
+      "node_type": "procurement.quote",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB3637DGRAYN9VQ27RA29",
+       "kind": "tool_call",
+       "label": "Document reader: parse email",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.371Z",
+       "ended_at": "2026-12-06T11:55:30.420072Z",
+       "duration_ms": 47,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_email",
+        "attempt": 1,
+        "span_id": "span_01M95KB3637DGRAYN9VQ27RA29",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KB37MWA34P04BYMBN5MG5",
+       "kind": "tool_call",
+       "label": "Document reader: parse document",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.420Z",
+       "ended_at": "2026-12-06T11:55:38.071057Z",
+       "duration_ms": 7649,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_document",
+        "attempt": 1,
+        "span_id": "span_01M95KB37MWA34P04BYMBN5MG5",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KBAPSP9VDVBEPYW1TRJBA",
+       "kind": "tool_call",
+       "label": "Bid comparison: extract quote",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.073Z",
+       "ended_at": "2026-12-06T11:55:38.089484Z",
+       "duration_ms": 16,
+       "detail": null,
+       "meta": {
+        "server": "mcp-bid-leveler",
+        "tool": "extract_quote",
+        "attempt": 1,
+        "span_id": "span_01M95KBAPSP9VDVBEPYW1TRJBA",
+        "cost_usd": 0.0
+       },
+       "children": []
+      },
+      {
+       "id": "call:span_01M95KBAQYM3AY5NHGHRMF9K82",
+       "kind": "tool_call",
+       "label": "Spec checker: check compliance",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.110Z",
+       "ended_at": "2026-12-06T11:55:38.148686Z",
+       "duration_ms": 37,
+       "detail": null,
+       "meta": {
+        "server": "mcp-spec-compliance",
+        "tool": "check_compliance",
+        "attempt": 1,
+        "span_id": "span_01M95KBAQYM3AY5NHGHRMF9K82",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:quote:V-D",
+     "kind": "node",
+     "label": "Review vendor quote \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:30.370Z",
+     "ended_at": "2026-12-06T11:55:30.431Z",
+     "duration_ms": 61,
+     "detail": null,
+     "meta": {
+      "node_id": "quote:V-D",
+      "node_type": "procurement.quote",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB3652SETD842DW7AYQ71",
+       "kind": "tool_call",
+       "label": "Document reader: parse email",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:30.373Z",
+       "ended_at": "2026-12-06T11:55:30.429842Z",
+       "duration_ms": 55,
+       "detail": null,
+       "meta": {
+        "server": "mcp-doc-parser",
+        "tool": "parse_email",
+        "attempt": 1,
+        "span_id": "span_01M95KB3652SETD842DW7AYQ71",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:schedule_risk:V-D",
+     "kind": "node",
+     "label": "Forecast delivery \u00b7 Ridgeway Electric Mfg. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:30.434Z",
+     "ended_at": "2026-12-06T11:55:30.436Z",
+     "duration_ms": 2,
+     "detail": null,
+     "meta": {
+      "node_id": "schedule_risk:V-D",
+      "node_type": "procurement.forecast",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:schedule_risk:V-B",
+     "kind": "node",
+     "label": "Forecast delivery \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:31.081Z",
+     "ended_at": "2026-12-06T11:55:31.759Z",
+     "duration_ms": 678,
+     "detail": null,
+     "meta": {
+      "node_id": "schedule_risk:V-B",
+      "node_type": "procurement.forecast",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB3WAVJ9MQ49753N8EK83",
+       "kind": "tool_call",
+       "label": "Schedule forecast: forecast delivery",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:31.082Z",
+       "ended_at": "2026-12-06T11:55:31.758246Z",
+       "duration_ms": 675,
+       "detail": null,
+       "meta": {
+        "server": "mcp-schedule-risk",
+        "tool": "forecast_delivery",
+        "attempt": 1,
+        "span_id": "span_01M95KB3WAVJ9MQ49753N8EK83",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:schedule_risk:V-A",
+     "kind": "node",
+     "label": "Forecast delivery \u00b7 Northline Electrical Supply (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:32.734Z",
+     "ended_at": "2026-12-06T11:55:32.829Z",
+     "duration_ms": 95,
+     "detail": null,
+     "meta": {
+      "node_id": "schedule_risk:V-A",
+      "node_type": "procurement.forecast",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KB5FZHMA36ZZHJNS7V1V6",
+       "kind": "tool_call",
+       "label": "Schedule forecast: forecast delivery",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:32.735Z",
+       "ended_at": "2026-12-06T11:55:32.827499Z",
+       "duration_ms": 91,
+       "detail": null,
+       "meta": {
+        "server": "mcp-schedule-risk",
+        "tool": "forecast_delivery",
+        "attempt": 1,
+        "span_id": "span_01M95KB5FZHMA36ZZHJNS7V1V6",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:level_bids",
+     "kind": "node",
+     "label": "Compare adjusted bids",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.153Z",
+     "ended_at": "2026-12-06T11:55:38.194Z",
+     "duration_ms": 41,
+     "detail": null,
+     "meta": {
+      "node_id": "level_bids",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KBASDKMVXYMEQC3H4N7CN",
+       "kind": "tool_call",
+       "label": "Bid comparison: level bids",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.157Z",
+       "ended_at": "2026-12-06T11:55:38.193586Z",
+       "duration_ms": 35,
+       "detail": null,
+       "meta": {
+        "server": "mcp-bid-leveler",
+        "tool": "level_bids",
+        "attempt": 1,
+        "span_id": "span_01M95KBASDKMVXYMEQC3H4N7CN",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:schedule_risk:V-C",
+     "kind": "node",
+     "label": "Forecast delivery \u00b7 Cobalt Switchgear Co. (SYNTHETIC)",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.153Z",
+     "ended_at": "2026-12-06T11:55:38.245Z",
+     "duration_ms": 92,
+     "detail": null,
+     "meta": {
+      "node_id": "schedule_risk:V-C",
+      "node_type": "procurement.forecast",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KBASB2C7DXMSR1YMGH58R",
+       "kind": "tool_call",
+       "label": "Schedule forecast: forecast delivery",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.155Z",
+       "ended_at": "2026-12-06T11:55:38.244029Z",
+       "duration_ms": 88,
+       "detail": null,
+       "meta": {
+        "server": "mcp-schedule-risk",
+        "tool": "forecast_delivery",
+        "attempt": 1,
+        "span_id": "span_01M95KBASB2C7DXMSR1YMGH58R",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:recommend",
+     "kind": "node",
+     "label": "Recommend supplier",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.246Z",
+     "ended_at": "2026-12-06T11:55:38.497Z",
+     "duration_ms": 251,
+     "detail": null,
+     "meta": {
+      "node_id": "recommend",
+      "node_type": "decide.recommend",
+      "attempt": 4,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "hitl:hitl_62R9MSR86HSSBGD4F5M3JHVE3P",
+       "kind": "approval",
+       "label": "Your decision: Escalation: Northline Electrical Supply (SYNTHETIC): line items sum to $1,182,400 but the printed total is $1,128,400 (delta \u2026",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.249Z",
+       "ended_at": "2026-12-06T11:55:38.262Z",
+       "duration_ms": 13,
+       "detail": "Approved by alpha-reviewer",
+       "meta": {
+        "hitl_id": "hitl_62R9MSR86HSSBGD4F5M3JHVE3P",
+        "severity": "MEDIUM"
+       },
+       "children": []
+      },
+      {
+       "id": "hitl:hitl_S9EVKJXCHE2N11XGXZ1MC3DJ7Z",
+       "kind": "approval",
+       "label": "Your decision: Escalation: R-02 2.2.B interrupting_rating_kA_480V: offered 65 vs required >= 100",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.270Z",
+       "ended_at": "2026-12-06T11:55:38.378Z",
+       "duration_ms": 108,
+       "detail": "Approved by alpha-reviewer",
+       "meta": {
+        "hitl_id": "hitl_S9EVKJXCHE2N11XGXZ1MC3DJ7Z",
+        "severity": "CRITICAL"
+       },
+       "children": []
+      },
+      {
+       "id": "hitl:hitl_FKSVZ750DY4KXF7T5G3YABNDTN",
+       "kind": "approval",
+       "label": "Your decision: Escalation: R-02 interrupting_rating_kA_480V: conflicting cited evidence (EVIDENCE_CONFLI\u2026",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.386Z",
+       "ended_at": "2026-12-06T11:55:38.491Z",
+       "duration_ms": 105,
+       "detail": "Approved by alpha-reviewer",
+       "meta": {
+        "hitl_id": "hitl_FKSVZ750DY4KXF7T5G3YABNDTN",
+        "severity": "HIGH"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:hitl_award",
+     "kind": "node",
+     "label": "Review award",
+     "status": "waiting",
+     "started_at": "2026-12-06T11:55:38.498Z",
+     "ended_at": null,
+     "duration_ms": null,
+     "detail": "Waiting for a reply, a decision, or a timer",
+     "meta": {
+      "node_id": "hitl_award",
+      "node_type": "procurement.award_approval",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "hitl:hitl_QAZM0PVTBVVB5NDQWWR6WKA1ZJ",
+       "kind": "approval",
+       "label": "Your decision: Approve Cobalt Switchgear Co. (SYNTHETIC) Rev A",
+       "status": "waiting",
+       "started_at": "2026-12-06T11:55:38.499Z",
+       "ended_at": null,
+       "duration_ms": null,
+       "detail": "Waiting for a decision",
+       "meta": {
+        "hitl_id": "hitl_QAZM0PVTBVVB5NDQWWR6WKA1ZJ",
+        "severity": "HIGH"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:po_draft",
+     "kind": "node",
+     "label": "Draft purchase order",
+     "status": "pending",
+     "started_at": null,
+     "ended_at": null,
+     "duration_ms": null,
+     "detail": "Not started yet",
+     "meta": {
+      "node_id": "po_draft",
+      "node_type": "procurement.po_draft",
+      "attempt": 0,
+      "side_effecting": true
+     },
+     "children": []
+    }
+   ]
+  },
+  {
+   "job_id": "job_01M95KBB7CBD9Y0FG546GE3FMH",
+   "title": "Chase every submittal more than a week late",
+   "job_type": "chase_late_submittals",
+   "status": "SUCCEEDED",
+   "started_at": "2026-12-06T11:55:38.604Z",
+   "ended_at": "2026-12-06T11:55:38.792Z",
+   "updated_at": "2026-12-06T11:55:38.792Z",
+   "last_event_seq": 290,
+   "spent_usd": 0.0,
+   "open_hitl": 0,
+   "current": null,
+   "killable": false,
+   "counts": {
+    "done": 14,
+    "running": 0,
+    "waiting": 0,
+    "failed": 0,
+    "cancelled": 0,
+    "pending": 0,
+    "calls": 9
+   },
+   "cancellation": null,
+   "steps": [
+    {
+     "id": "sys:222",
+     "kind": "system",
+     "label": "Job created",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.604Z",
+     "ended_at": "2026-12-06T11:55:38.604Z",
+     "duration_ms": 0,
+     "detail": "Chase every submittal more than a week late",
+     "meta": {
+      "seq": 222,
+      "event_type": "JOB_CREATED"
+     },
+     "children": []
+    },
+    {
+     "id": "plan:223",
+     "kind": "plan",
+     "label": "Prepared the plan",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.604Z",
+     "ended_at": "2026-12-06T11:55:38.604Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "seq": 223
+     },
+     "children": []
+    },
+    {
+     "id": "node:await_context",
+     "kind": "node",
+     "label": "Collect project inputs",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.605Z",
+     "ended_at": "2026-12-06T11:55:38.621Z",
+     "duration_ms": 16,
+     "detail": null,
+     "meta": {
+      "node_id": "await_context",
+      "node_type": "wait.event",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:directory",
+     "kind": "node",
+     "label": "Find qualified vendors",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.605Z",
+     "ended_at": "2026-12-06T11:55:38.638Z",
+     "duration_ms": 33,
+     "detail": null,
+     "meta": {
+      "node_id": "directory",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KBB7DXZ2XWY1AYH4K5SD0",
+       "kind": "tool_call",
+       "label": "ERP: list vendors",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.606Z",
+       "ended_at": "2026-12-06T11:55:38.637430Z",
+       "duration_ms": 13,
+       "detail": null,
+       "meta": {
+        "server": "mcp-erp",
+        "tool": "list_vendors",
+        "attempt": 1,
+        "span_id": "span_01M95KBB7DXZ2XWY1AYH4K5SD0",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:need_date",
+     "kind": "node",
+     "label": "Get required delivery date",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.605Z",
+     "ended_at": "2026-12-06T11:55:38.640Z",
+     "duration_ms": 35,
+     "detail": null,
+     "meta": {
+      "node_id": "need_date",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KBB7DY4A1H53Y625DB6KR",
+       "kind": "tool_call",
+       "label": "Schedule: need date",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.606Z",
+       "ended_at": "2026-12-06T11:55:38.637714Z",
+       "duration_ms": 14,
+       "detail": null,
+       "meta": {
+        "server": "mcp-schedule",
+        "tool": "need_date",
+        "attempt": 1,
+        "span_id": "span_01M95KBB7DY4A1H53Y625DB6KR",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:parties",
+     "kind": "node",
+     "label": "Find responsible contacts",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.605Z",
+     "ended_at": "2026-12-06T11:55:38.640Z",
+     "duration_ms": 35,
+     "detail": null,
+     "meta": {
+      "node_id": "parties",
+      "node_type": "mcp.call",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KBB7DYDS0MABTWRB0AQCB",
+       "kind": "tool_call",
+       "label": "ERP: list project parties",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.607Z",
+       "ended_at": "2026-12-06T11:55:38.638114Z",
+       "duration_ms": 28,
+       "detail": null,
+       "meta": {
+        "server": "mcp-erp",
+        "tool": "list_project_parties",
+        "attempt": 1,
+        "span_id": "span_01M95KBB7DYDS0MABTWRB0AQCB",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "sys:236",
+     "kind": "system",
+     "label": "Received an outside update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.614Z",
+     "ended_at": "2026-12-06T11:55:38.614Z",
+     "duration_ms": 0,
+     "detail": "document_uploaded",
+     "meta": {
+      "seq": 236,
+      "event_type": "EXTERNAL_EVENT_RECEIVED"
+     },
+     "children": []
+    },
+    {
+     "id": "sys:237",
+     "kind": "system",
+     "label": "Received a document",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.614Z",
+     "ended_at": "2026-12-06T11:55:38.614Z",
+     "duration_ms": 0,
+     "detail": "submittal_context",
+     "meta": {
+      "seq": 237,
+      "event_type": "ARTIFACT_INGESTED"
+     },
+     "children": []
+    },
+    {
+     "id": "node:window",
+     "kind": "node",
+     "label": "Check follow-up window",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.642Z",
+     "ended_at": "2026-12-06T11:55:38.648Z",
+     "duration_ms": 6,
+     "detail": null,
+     "meta": {
+      "node_id": "window",
+      "node_type": "submittals.context",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:late",
+     "kind": "node",
+     "label": "Find late submittals",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.648Z",
+     "ended_at": "2026-12-06T11:55:38.668Z",
+     "duration_ms": 20,
+     "detail": null,
+     "meta": {
+      "node_id": "late",
+      "node_type": "submittals.select",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "call:span_01M95KBB8SQAWHDZYS5RAJBRW1",
+       "kind": "tool_call",
+       "label": "ERP: list submittals",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.649Z",
+       "ended_at": "2026-12-06T11:55:38.667286Z",
+       "duration_ms": 17,
+       "detail": null,
+       "meta": {
+        "server": "mcp-erp",
+        "tool": "list_submittals",
+        "attempt": 1,
+        "span_id": "span_01M95KBB8SQAWHDZYS5RAJBRW1",
+        "cost_usd": 0.0
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:hitl_followups",
+     "kind": "node",
+     "label": "Review follow-ups",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.669Z",
+     "ended_at": "2026-12-06T11:55:38.753Z",
+     "duration_ms": 84,
+     "detail": null,
+     "meta": {
+      "node_id": "hitl_followups",
+      "node_type": "submittals.approval",
+      "attempt": 2,
+      "side_effecting": false
+     },
+     "children": [
+      {
+       "id": "hitl:hitl_X6FV76Z2MAH149RHZ44GZCC4T6",
+       "kind": "approval",
+       "label": "Your decision: Approve 5 submittal follow-up email(s)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.670Z",
+       "ended_at": "2026-12-06T11:55:38.748Z",
+       "duration_ms": 78,
+       "detail": "Approved by alpha-reviewer",
+       "meta": {
+        "hitl_id": "hitl_X6FV76Z2MAH149RHZ44GZCC4T6",
+        "severity": "HIGH"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:chase",
+     "kind": "node",
+     "label": "Send follow-ups",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.754Z",
+     "ended_at": "2026-12-06T11:55:38.785Z",
+     "duration_ms": 31,
+     "detail": null,
+     "meta": {
+      "node_id": "chase",
+      "node_type": "submittals.chase",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": [
+      {
+       "id": "effect:6ce7cdbe879d9d094367b0be9b5f1a3f4d606cbaec28c0ebfeed0a965b07c596",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.755Z",
+       "ended_at": "2026-12-06T11:55:38.765Z",
+       "duration_ms": 10,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<c779245465576a1c45ee5d383459e1204b2d9717df57962fd6f0b325a2e67e82@amber.local>"
+       },
+       "children": []
+      },
+      {
+       "id": "effect:6fd305f6aaa72615ac5a6b553143cc7242ff5c23914eeed176656a7745bd8e5b",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.766Z",
+       "ended_at": "2026-12-06T11:55:38.772Z",
+       "duration_ms": 6,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<eafe690cc75e44472090ba07e9128a2ba085475fb6cd40ce811526c148bae106@amber.local>"
+       },
+       "children": []
+      },
+      {
+       "id": "effect:bfef7409c3eb2dc6a500c39904d5d4a15cc850d982bee35319bb969e8d64dc5e",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.773Z",
+       "ended_at": "2026-12-06T11:55:38.777Z",
+       "duration_ms": 4,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<26d56767a7a75ef583fb8f26a6652d88bc37c56528f6ced9142d011a5ee9326f@amber.local>"
+       },
+       "children": []
+      },
+      {
+       "id": "effect:1323b98f84d8580b7ee7308b9d12c0ddf3913357a1ac793371ac1f37e30f7915",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.778Z",
+       "ended_at": "2026-12-06T11:55:38.781Z",
+       "duration_ms": 3,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<4a8c2c762e19ccfcb937c0546325db429bb58ac564c31c70b516d255bfb57326@amber.local>"
+       },
+       "children": []
+      },
+      {
+       "id": "effect:255bba73509cfc5e81aebe0c49eb068cf26f84d9b53313b8bf73beded415dc90",
+       "kind": "effect",
+       "label": "Send email (email)",
+       "status": "done",
+       "started_at": "2026-12-06T11:55:38.781Z",
+       "ended_at": "2026-12-06T11:55:38.784Z",
+       "duration_ms": 3,
+       "detail": "Carried out and recorded",
+       "meta": {
+        "connector": "email",
+        "action": "send_email",
+        "mode": "COMMIT",
+        "external_ref": "<d7ff25242fb0e68875fbd72c984753b5610d8871de89d4c69ff15de65ff86d3f@amber.local>"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "node:replies",
+     "kind": "node",
+     "label": "Read replies",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.785Z",
+     "ended_at": "2026-12-06T11:55:38.786Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "replies",
+      "node_type": "submittals.replies",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:report",
+     "kind": "node",
+     "label": "Summarize follow-ups",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.786Z",
+     "ended_at": "2026-12-06T11:55:38.787Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "report",
+      "node_type": "submittals.report",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:exposure",
+     "kind": "node",
+     "label": "Assess schedule exposure",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.787Z",
+     "ended_at": "2026-12-06T11:55:38.788Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "exposure",
+      "node_type": "submittals.exposure",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:hitl_log",
+     "kind": "node",
+     "label": "Review log update",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.789Z",
+     "ended_at": "2026-12-06T11:55:38.789Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "node_id": "hitl_log",
+      "node_type": "submittals.reply_approval",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "node:log_update",
+     "kind": "node",
+     "label": "Update submittal log",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.790Z",
+     "ended_at": "2026-12-06T11:55:38.791Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "log_update",
+      "node_type": "submittals.log_update",
+      "attempt": 1,
+      "side_effecting": true
+     },
+     "children": []
+    },
+    {
+     "id": "node:reply_report",
+     "kind": "node",
+     "label": "Summarize replies",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.791Z",
+     "ended_at": "2026-12-06T11:55:38.792Z",
+     "duration_ms": 1,
+     "detail": null,
+     "meta": {
+      "node_id": "reply_report",
+      "node_type": "submittals.reply_report",
+      "attempt": 1,
+      "side_effecting": false
+     },
+     "children": []
+    },
+    {
+     "id": "sys:290",
+     "kind": "system",
+     "label": "Job finished",
+     "status": "done",
+     "started_at": "2026-12-06T11:55:38.792Z",
+     "ended_at": "2026-12-06T11:55:38.792Z",
+     "duration_ms": 0,
+     "detail": null,
+     "meta": {
+      "seq": 290,
+      "event_type": "JOB_SUCCEEDED"
+     },
+     "children": []
+    }
+   ]
+  }
+ ]
+}
