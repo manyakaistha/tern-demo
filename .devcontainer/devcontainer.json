@@ -1,0 +1,12 @@
+{
+  // GitHub Codespaces: builds the same image as the hosted demo and starts it on every codespace start.
+  // Share it: make port 7860 public (Ports tab, or `gh codespace ports visibility 7860:public -c <name>`); the URL is
+  // https://<codespace-name>-7860.app.github.dev. Logs: /tmp/tern-demo.log.
+  "name": "Tern demo",
+  "build": { "dockerfile": "../Dockerfile", "context": ".." },
+  "remoteUser": "user",
+  "forwardPorts": [7860],
+  "portsAttributes": { "7860": { "label": "Tern demo", "onAutoForward": "notify" } },
+  "postStartCommand": "cd /home/user/app && setsid nohup python scripts/demo.py --public --fresh --dir /tmp/tern-demo > /tmp/tern-demo.log 2>&1 < /dev/null &",
+  "hostRequirements": { "cpus": 2, "memory": "4gb" }
+}

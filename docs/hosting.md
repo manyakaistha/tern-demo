@@ -24,14 +24,27 @@ takes about 20 to 26 s.
 
 | Host | Free tier | Fits? |
 |---|---|---|
-| **Hugging Face Spaces (Docker)** | 2 vCPU, 16 GB RAM, sleeps after 48 h idle | **Yes. Recommended.** No card needed. |
+| **GitHub Codespaces** (`.devcontainer/`) | Pro: 180 core-hours/month (90 h on a 2-core machine), free: 120 | **Yes. Free route.** Runs only while the codespace is running; it stops after the idle timeout (max 4 h) |
+| Hugging Face Spaces (Docker) | 16 GB RAM, but Docker Spaces need HF PRO ($9/month) | Yes, if you pay. The `/api/repos/create` call returned `402 Payment Required` on 2026-12-06 |
 | Render (free web service) | 512 MB RAM, sleeps after 15 min | No: about 1 GiB needed |
 | Koyeb (free) | 512 MB RAM | No |
 | Google Cloud Run | 2 GiB instance fits, free request quota | Works, but needs a billing account. `--max-instances 1 --min-instances 0`; state is lost when it scales to zero, so every cold start is a fresh demo |
 | Fly.io / Railway | trial credit only | Not free |
 | Vercel / Netlify / GitHub Pages | static only | No: the backend is Python processes |
 
-## Hugging Face Spaces (recommended)
+## GitHub Codespaces (free)
+
+```bash
+gh auth refresh -h github.com -s codespace                     # once
+gh codespace create -R <owner>/<repo> -b main -m basicLinux32gb --idle-timeout 240m
+gh codespace ports visibility 7860:public -c <codespace-name>  # after the demo is up (~3-5 min first build)
+```
+
+The demo starts by itself (`.devcontainer/devcontainer.json`, `postStartCommand`). Share
+`https://<codespace-name>-7860.app.github.dev`. When the codespace stops, start it again from github.com/codespaces;
+the demo restarts fresh and the port must be made public again.
+
+## Hugging Face Spaces (needs HF PRO)
 
 ```bash
 hf auth login                                                  # once, with a write token

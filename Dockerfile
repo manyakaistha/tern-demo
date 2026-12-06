@@ -1,5 +1,6 @@
-# Hosted Tern demo: one container, one public port. Built for Hugging Face Spaces (Docker SDK, free CPU tier) and
-# any host that runs a Dockerfile and routes $PORT (Render, Koyeb, Cloud Run, a VPS).
+# Hosted Tern demo: one container, one public port. Built for GitHub Codespaces, Hugging Face Spaces and
+# any host that runs a Dockerfile and routes $PORT (GitHub Codespaces via .devcontainer, Cloud Run, a VPS).
+# Note: HF Docker Spaces need a PRO subscription since 2026; Codespaces is the free route (docs/hosting.md).
 #
 #   docker build -t tern-demo . && docker run --rm -p 7860:7860 tern-demo     # then open http://localhost:7860
 #
@@ -14,7 +15,7 @@ COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && apt-get update \
- && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng ca-certificates curl git procps \
  && rm -rf /var/lib/apt/lists/*
 
 # Hugging Face runs the container as uid 1000; match it everywhere so the app dir and /tmp are writable.
