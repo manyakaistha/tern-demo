@@ -23,7 +23,8 @@ import urllib.request
 ARGS: argparse.Namespace
 
 
-def req(method: str, url: str, body: dict | None = None, timeout: float = 120) -> tuple[int, dict]:
+def req(method: str, url: str, body: dict | None = None, timeout: float | None = None) -> tuple[int, dict]:
+    timeout = max(timeout or 0, ARGS.timeout)
     data = json.dumps(body).encode() if body is not None else None
     headers = {"Authorization": f"Bearer {ARGS.token}", "Accept": "application/json"}
     if data is not None:
@@ -50,8 +51,8 @@ def check(ok: bool, what: str, detail=None) -> None:
         sys.exit(1)
 
 
-def wait(pred, what: str, timeout: float = 120):
-    deadline = time.time() + timeout
+def wait(pred, what: str, timeout: float | None = None):
+    deadline = time.time() + max(timeout or 0, ARGS.timeout)
     last = None
     while time.time() < deadline:
         try:
@@ -82,6 +83,8 @@ def main() -> int:
     ap.add_argument("--token", required=True)
     ap.add_argument("--reset", action="store_true", help="also POST /demo/reset and check the world comes back empty")
     ap.add_argument("--skip-crash", action="store_true")
+    ap.add_argument("--timeout", type=float, default=120,
+                    help="seconds per request / wait (raise it for a 0.1-CPU host such as Render free)")
     ARGS = ap.parse_args()
     if ARGS.base:
         ARGS.amberd = ARGS.demo = ARGS.base.rstrip("/")

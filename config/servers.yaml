@@ -1,13 +1,15 @@
 # amberd pins each enabled endpoint on startup. Enable the four specialists, email, ERP,
 # and schedule together to run the procure_package template with the shared blob directory.
+# Hosted demo: one call at a time per server (each parse holds its peak RSS; 512 MB hosts can't take 4 at once)
+# and a 600 s call timeout (a 0.1-CPU host OCRs the scanned quote for minutes).
 servers:
-  - {server: mcp-doc-parser,      kind: specialist, enabled: false, url: "http://127.0.0.1:8711/mcp"}
-  - {server: mcp-bid-leveler,     kind: specialist, enabled: false, url: "http://127.0.0.1:8712/mcp"}
-  - {server: mcp-spec-compliance, kind: specialist, enabled: false, url: "http://127.0.0.1:8713/mcp"}
-  - {server: mcp-schedule-risk,   kind: specialist, enabled: false, url: "http://127.0.0.1:8714/mcp"}
-  - {server: mcp-email,           kind: connector,  enabled: false, url: "http://127.0.0.1:8721/mcp"}
-  - {server: mcp-erp,             kind: connector,  enabled: false, url: "http://127.0.0.1:8722/mcp"}
-  - {server: mcp-vault,           kind: connector,  enabled: false, url: "http://127.0.0.1:8723/mcp"}
-  - {server: mcp-schedule,        kind: connector,  enabled: false, url: "http://127.0.0.1:8724/mcp"}
-  - {server: mcp-notify,          kind: connector,  enabled: false, url: "http://127.0.0.1:8725/mcp"}
-  - {server: mcp-vendor-intel,    kind: connector,  enabled: false, url: "http://127.0.0.1:8726/mcp"}
+  - {server: mcp-doc-parser,      kind: specialist, enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8711/mcp"}
+  - {server: mcp-bid-leveler,     kind: specialist, enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8712/mcp"}
+  - {server: mcp-spec-compliance, kind: specialist, enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8713/mcp"}
+  - {server: mcp-schedule-risk,   kind: specialist, enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8714/mcp"}
+  - {server: mcp-email,           kind: connector,  enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8721/mcp"}
+  - {server: mcp-erp,             kind: connector,  enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8722/mcp"}
+  - {server: mcp-vault,           kind: connector,  enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8723/mcp"}
+  - {server: mcp-schedule,        kind: connector,  enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8724/mcp"}
+  - {server: mcp-notify,          kind: connector,  enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8725/mcp"}
+  - {server: mcp-vendor-intel,    kind: connector,  enabled: false, max_concurrency: 1, timeout_s: 600, url: "http://127.0.0.1:8726/mcp"}
