@@ -1,4 +1,0 @@
-interface:
-  display_name: "Black Glass Workspaces"
-  short_description: "Preview-first dark tools with tactile silver chrome"
-  default_prompt: "Use $black-glass-workspaces to design a clear, preview-first creative workspace with restrained black glass surfaces."

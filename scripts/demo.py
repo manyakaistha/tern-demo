@@ -25,7 +25,8 @@ every child process tree (amber_connectors_sdk.proc). Replay is deterministic un
     POST /demo/reset                tear the world down and boot a fresh, empty one (same ports and token)
 
 ``--public`` is the hosted-demo profile: the Amber script, the scripted chat provider (``AMBER_ASSISTANT_PROVIDER=demo``,
-no model key), Vite preview on ``--ui-host``, and an automatic restart of amberd ``--auto-resume`` seconds after a crash.
+no model key), the prebuilt UI bundle served by this process on ``--ui-host``, the 9 MCP servers as threads of one
+process (scripts/mcp_host.py), and an automatic restart of amberd ``--auto-resume`` seconds after a crash.
 """
 from __future__ import annotations
 
@@ -52,20 +53,22 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from amber_connectors_sdk.proc import hard_kill, kill_tree, terminate_tree  # noqa: E402
 from amber_harness.clock import FileClock, advance_clock_file, iso  # noqa: E402
 from amber_harness.proof_export import build_proof, render_markdown  # noqa: E402
+from amber_specialist_common.testing import ServerProc as SpecialistProc  # noqa: E402
 import httpx2  # noqa: E402
 from mcp import Client  # noqa: E402
 from mcp.client.streamable_http import streamable_http_client  # noqa: E402
 from seed_alpha import SeedWorld, inject_rev_b, seed_job1, seed_job2  # noqa: E402
-from test_job2_late_submittals_e2e import start_job as start_job2, submit_window  # noqa: E402
-from test_wave2_procurement_e2e import AMBERD, approve, receive, start_job, submit_context, ticket  # noqa: E402
-from test_connectors_harness import call  # noqa: E402
+from world_job2 import start_job as start_job2, submit_window  # noqa: E402
+from world_procurement import AMBERD, approve, receive, start_job, submit_context, ticket  # noqa: E402
+from world_harness import call  # noqa: E402
 
 UI_DIR = ROOT / "apps/mission_control"
 
 
 def amberd_client(url: str, token: str) -> Client:
     """MCP client for amberd (which requires the bearer token) on a fresh transport."""
-    http = httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=60)
+    http = httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"},
+                           timeout=float(os.environ.get("TERN_CALL_TIMEOUT_S", "60")))
     return Client(streamable_http_client(url, http_client=http))
 
 
@@ -92,6 +95,180 @@ def wait_port(port: int, proc: subprocess.Popen, what: str, timeout: float = 60)
             return
         time.sleep(0.2)
     raise TimeoutError(f"{what} did not open port {port}")
+
+
+# Seconds a server may take to open its port. Slow hosts (Render free: 0.1 CPU) need far more than a laptop.
+START_TIMEOUT = float(os.environ.get("TERN_START_TIMEOUT", "180"))
+
+
+class SharedHostWorld(SeedWorld):
+    """SeedWorld whose 9 MCP servers run as threads of ONE process (scripts/mcp_host.py) instead of 9 interpreters.
+
+    Same modules, same argv, same ports-per-server and URLs; amberd stays its own process so Simulate crash still
+    SIGKILLs only the engine. ``start()`` only reserves a port and records the server; ``launch_shared()`` starts them.
+    """
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.pending: list[dict] = []
+        self.host_env: dict[str, str] = {}
+
+    def start(self, proc):
+        if isinstance(proc, SpecialistProc):  # `python -m <mod> --port N`, env AMBER_BLOB_DIR/AMBER_CONFIG_DIR, cwd=ROOT
+            self.host_env.update({"AMBER_BLOB_DIR": str(proc.blob_dir), "AMBER_CONFIG_DIR": str(ROOT / "config"),
+                                  **proc.extra_env})
+            self.pending.append({"module": proc.module, "argv": ["--port", str(proc.port)]})
+            return proc.url
+        if proc.module == "amberd.cli":
+            return super().start(proc)
+        with socket.socket() as s:  # connector servers: `python -m <mod> serve <args> --port N`
+            s.bind(("127.0.0.1", 0))
+            proc.port = s.getsockname()[1]
+        proc.env and self.host_env.update(proc.env)
+        self.pending.append({"module": proc.module, "argv": ["serve", *proc.args, "--port", str(proc.port)]})
+        return proc.url
+
+    def launch_shared(self) -> None:
+        specs, self.pending = self.pending, []
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AMBER_") or k.startswith("AMBER_ASSISTANT_")}
+        env.update(self.host_env)
+        log = open(self.path / "mcp_host.log", "ab")
+        proc = subprocess.Popen([sys.executable, str(ROOT / "scripts/mcp_host.py"), json.dumps(specs)],
+                                stdout=log, stderr=log, env=env, cwd=str(ROOT))
+
+        def stop():
+            if proc.poll() is None:
+                terminate_tree(proc)
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    kill_tree(proc)
+            log.close()
+        self.cleanup.callback(stop)
+        for spec in specs:
+            wait_port(int(spec["argv"][-1]), proc, f"mcp_host ({spec['module']}; see {self.path / 'mcp_host.log'})",
+                      timeout=START_TIMEOUT)
+        say(f"mcp_host pid={proc.pid}: {len(specs)} MCP servers in one process")
+
+
+def _hop(name: str) -> bool:
+    return name.lower() in {"connection", "keep-alive", "proxy-connection", "transfer-encoding", "te", "trailer",
+                            "upgrade", "proxy-authenticate", "proxy-authorization", "host", "content-length"}
+
+
+TOKEN_PLACEHOLDER = "__TERN_DEMO_TOKEN__"  # compiled into the prebuilt bundle (VITE_AMBER_TOKEN); swapped at serve time
+
+
+def start_static_ui(args, token: str, amberd_port: int, cleanup: ExitStack) -> None:
+    """Serve the prebuilt Mission Control bundle and proxy /api -> amberd, /demo -> demo control (what `vite preview`
+    did, without a ~115 MB Node process or a boot-time `vite build`). Streams responses (SSE over fetch works)."""
+    import http.client
+    import mimetypes
+
+    dist = Path(os.environ.get("MC_DIST_DIR", UI_DIR / "dist")).resolve()
+    if not (dist / "index.html").exists():
+        node = shutil.which("node")
+        if node is None:
+            raise SystemExit(f"{dist}/index.html is missing and node is not installed to build it")
+        say("building Mission Control (vite build, token placeholder)...")
+        if not (UI_DIR / "node_modules").exists():
+            subprocess.run([shutil.which("npm") or "npm", "ci"], cwd=UI_DIR, check=True)
+        env = {**os.environ, "VITE_PUBLIC_DEMO": "1", "VITE_AMBER_TOKEN": TOKEN_PLACEHOLDER}
+        subprocess.run([node, str(UI_DIR / "node_modules/vite/bin/vite.js"), "build", "--outDir", str(dist)],
+                       cwd=UI_DIR, env=env, check=True)
+    cache: dict[Path, bytes] = {}
+    hosts = os.environ.get("MC_ALLOWED_HOSTS", "all").strip()
+    allowed = None if hosts in ("", "all") else {h.strip().lower() for h in hosts.split(",")}
+    upstream = {"/api": ("127.0.0.1", amberd_port), "/demo": ("127.0.0.1", args.demo_port)}
+
+    class UI(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        def _plain(self, code: int, body: dict):
+            data = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _handle(self):
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].lower()
+            if allowed is not None and host not in allowed and host not in ("localhost", "127.0.0.1"):
+                return self._plain(403, {"error": f"host {host} not allowed (MC_ALLOWED_HOSTS)"})
+            path = self.path.split("?")[0]
+            for prefix, (h, p) in upstream.items():
+                if path == prefix or path.startswith(prefix + "/"):
+                    return self._proxy(h, p)
+            if self.command not in ("GET", "HEAD"):
+                return self._plain(405, {"error": "method not allowed"})
+            f = (dist / path.lstrip("/")).resolve()
+            if not f.is_file() or dist not in f.parents:
+                f = dist / "index.html"  # SPA fallback, like vite preview
+            data = cache.get(f)
+            if data is None:
+                data = f.read_bytes()
+                if f.suffix in (".js", ".html"):
+                    data = data.replace(TOKEN_PLACEHOLDER.encode(), token.encode())
+                cache[f] = data
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            # The token is substituted per boot, so never let a browser reuse a previous boot's bundle.
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            if self.command == "GET":
+                self.wfile.write(data)
+
+        def _proxy(self, h: str, p: int):
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n) if n else None
+            headers = {k: v for k, v in self.headers.items() if not _hop(k)}
+            conn = http.client.HTTPConnection(h, p, timeout=600)
+            try:
+                conn.request(self.command, self.path, body=body, headers=headers)
+                resp = conn.getresponse()
+            except OSError as exc:
+                conn.close()
+                return self._plain(502, {"error": f"upstream {h}:{p} unavailable ({type(exc).__name__})"})
+            try:
+                self.send_response(resp.status, resp.reason)
+                for k, v in resp.getheaders():
+                    if not _hop(k):
+                        self.send_header(k, v)
+                length = resp.getheader("Content-Length")
+                if resp.status in (204, 304) or (self.command == "HEAD" and length is None):
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if length is not None:
+                    self.send_header("Content-Length", length)
+                    self.end_headers()
+                    if self.command != "HEAD":
+                        self.wfile.write(resp.read())
+                    return
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                while chunk := resp.read1(65536):  # stream (SSE) instead of buffering
+                    self.wfile.write(b"%x\r\n%s\r\n" % (len(chunk), chunk))
+                    self.wfile.flush()
+                self.wfile.write(b"0\r\n\r\n")
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+            finally:
+                conn.close()
+
+        do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = _handle
+
+    server = ThreadingHTTPServer((args.ui_host, args.ui_port), UI)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    cleanup.callback(server.server_close)
+    cleanup.callback(server.shutdown)
+    say(f"ui: static bundle {dist} served by demo.py")
 
 
 # Amber's predecided inputs (--amber-script). Each step is what Amber, the upstream assistant, sends Tern over the
@@ -365,7 +542,12 @@ def make_handler(demo: Demo):
                 try:
                     code, body = fn()
                 except Exception as exc:  # report to the presenter instead of dropping the connection
-                    code, body = 500, {"error": f"{type(exc).__name__}: {exc}"[:300]}
+                    import traceback
+                    traceback.print_exc()
+                    leaf = exc
+                    while isinstance(leaf, BaseExceptionGroup) and leaf.exceptions:
+                        leaf = leaf.exceptions[0]  # the MCP client's TaskGroup wraps the real error
+                    code, body = 500, {"error": f"{type(leaf).__name__}: {leaf}"[:300]}
                 self._send(code, body)
     return H
 
@@ -407,11 +589,20 @@ def start_ui(args, token: str, amberd_url: str, data: Path, cleanup: ExitStack) 
 def boot(demo: Demo, data: Path, token: str, cleanup: ExitStack) -> None:
     """Start the MCP servers and amberd for one world; in auto mode also drive the scripted run."""
     args = demo.args
-    world = SeedWorld(data, cleanup, token, amberd_port=args.amberd_port, economics_dir=data / "economics")
+    cls = SharedHostWorld if args.servers == "shared" else SeedWorld
+    world = cls(data, cleanup, token, amberd_port=args.amberd_port, economics_dir=data / "economics")
     world.clock_file = data / "clock.json"  # amberd's engine clock: real time + the offset /demo/advance writes
     world.clock_file.write_text('{"offset_seconds": 0}')
+    seed = ROOT / "fixtures/parse_cache"
+    if seed.is_dir() and os.environ.get("TERN_PARSE_CACHE", "1") != "0":
+        # mcp-doc-parser's own content-addressed cache (blobs/_idx/doc_parser), captured from one real run over these
+        # fixed fixtures: the scanned V-C quote is not OCR'd again on every boot. That saves ~170 MB of peak RSS and
+        # most of the CPU on a 0.1-CPU host. A changed fixture or parser version simply misses and parses for real.
+        shutil.copytree(seed, world.blobs, dirs_exist_ok=True)
     world.start_specialists()
     world.start_extra_servers()
+    if isinstance(world, SharedHostWorld):
+        world.launch_shared()
     for name, url in sorted(world.urls.items()):
         say(f"  {name:20s} {url}")
     demo.world = world
@@ -459,8 +650,12 @@ def main() -> int:
     ap.add_argument("--auto-resume", type=float, default=None, metavar="S",
                     help="restart amberd S seconds after a crash (default: 45 with --public, else off)")
     ap.add_argument("--live", action="store_true", help="live LLM: pass AMBER_* / provider env through (default: deterministic replay)")
-    ap.add_argument("--ui", choices=("dev", "preview", "none"), default=None,
-                    help="Vite dev server (default), build+preview (default with --public), or no UI")
+    ap.add_argument("--ui", choices=("dev", "preview", "static", "none"), default=None,
+                    help="Vite dev server (default), build+preview, the prebuilt bundle served by this process "
+                         "(static; default with --public, no Node at runtime), or no UI")
+    ap.add_argument("--servers", choices=("separate", "shared"), default=None,
+                    help="one interpreter per MCP server (default), or all 9 as threads of one process "
+                         "(shared; default with --public, saves ~650 MB RSS)")
     ap.add_argument("--ui-host", default=os.environ.get("MC_UI_HOST", "127.0.0.1"),
                     help="UI bind address (0.0.0.0 in a container)")
     ap.add_argument("--amberd-port", type=int, default=8700)
@@ -470,10 +665,12 @@ def main() -> int:
     args = ap.parse_args()
     if args.public:
         args.amber_script = True
-        args.ui = args.ui or "preview"
+        args.ui = args.ui or "static"
+        args.servers = args.servers or "shared"
         args.auto_resume = 45.0 if args.auto_resume is None else args.auto_resume
         os.environ.setdefault("AMBER_ASSISTANT_PROVIDER", "demo")
     args.ui = args.ui or "dev"
+    args.servers = args.servers or "separate"
 
     data = Path(args.dir).resolve()
     if data.exists() and any(data.iterdir()) and not args.fresh:
@@ -505,6 +702,9 @@ def main() -> int:
             threading.Thread(target=server.serve_forever, daemon=True).start()
             cleanup.callback(server.server_close)
             cleanup.callback(server.shutdown)
+            if args.ui == "static":  # bind the public port first: hosts probe it while the world boots
+                start_static_ui(args, token, args.amberd_port, cleanup)
+                demo.ui_started = True
             while True:
                 with ExitStack() as world_stack:
                     boot(demo, data, token, world_stack)

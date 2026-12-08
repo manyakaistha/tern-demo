@@ -1,3 +1,0 @@
-runs:
-  - {provider: claude_code, model: claude-haiku-5-5}
-  - {provider: codex_cli, model: gpt-6.1-terra, effort: low}
