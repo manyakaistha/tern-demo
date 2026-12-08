@@ -5,8 +5,10 @@
   "name": "Tern demo",
   "build": { "dockerfile": "../Dockerfile", "context": ".." },
   "remoteUser": "user",
+  // sshd lets `gh codespace ssh` / `gh codespace logs` reach the container for debugging.
+  "features": { "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" } },
   "forwardPorts": [7860],
-  "portsAttributes": { "7860": { "label": "Tern demo", "onAutoForward": "notify" } },
+  "portsAttributes": { "7860": { "label": "Tern demo", "onAutoForward": "openBrowser" } },
   "postStartCommand": "cd /home/user/app && setsid nohup python scripts/demo.py --public --fresh --dir /tmp/tern-demo > /tmp/tern-demo.log 2>&1 < /dev/null &",
   "hostRequirements": { "cpus": 2, "memory": "4gb" }
 }
