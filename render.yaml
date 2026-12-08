@@ -1,0 +1,14 @@
+# Render Blueprint: the Tern stage demo as one free Docker web service (512 MB RAM, 0.1 CPU, sleeps after 15 min idle).
+# Deploy: https://render.com/deploy?repo=https://github.com/manyakaistha/tern-demo  (see docs/hosting.md for numbers)
+services:
+  - type: web
+    name: tern-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /            # demo.py binds the public port first, so the static UI answers while the world boots
+    autoDeployTrigger: commit
+    envVars:
+      - key: PORT                 # demo.py serves on $PORT (Dockerfile default 7860)
+        value: "7860"

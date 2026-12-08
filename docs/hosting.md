@@ -1,92 +1,98 @@
-# Hosting the demo for others (free)
+# Hosting the demo
 
-The hosted demo is one Docker container with one public port. `scripts/demo.py --public` starts the 9 MCP servers,
-amberd and the demo-control service on `127.0.0.1`, builds Mission Control with this boot's bearer token and serves it
-with `vite preview` on `0.0.0.0:$PORT`. Vite proxies `/api` and `/demo`, so only the UI port is exposed.
+The hosted demo is one Docker container with one public port. `scripts/demo.py --public` serves the Mission Control
+bundle (built once by the Dockerfile, no Node at runtime) on `0.0.0.0:$PORT` (default 7860) and proxies `/api` and
+`/demo` to amberd and the demo-control service on `127.0.0.1`. Three processes run: `demo.py`, amberd (its own process
+so **Simulate crash** can `kill -9` it), and `scripts/mcp_host.py`, which runs the 9 MCP servers as threads of one
+interpreter.
 
 `--public` turns on:
 
 - **The Amber script (Demo mode).** Nothing is seeded at boot. The visitor plays Amber and sends Amber's predecided
-  inputs (`AMBER_SCRIPT` in `scripts/demo.py`) to Tern one at a time. Each one is a real inbound MCP call
-  (`create_procurement_job`, `submit_external_event`, `get_job_state`). Approvals stay with the visitor, except that
-  step 2 approves the RFQs if the visitor hasn't, and specialist escalations are acknowledged as `script:alpha-reviewer`.
-- **The scripted chat provider** (`AMBER_ASSISTANT_PROVIDER=demo`, `apps/amberd/src/amberd/assistant_demo.py`). It
-  builds deterministic replies from the same scoped snapshot an LLM would get. No key, 0 paid calls. Replies still pass
-  the schema check, the action allow-list and the receipt-backed claim guard.
-- **Self-healing.** amberd restarts 45 s after a **Simulate crash** (`--auto-resume`). **Reset demo** (`POST /demo/reset`)
-  tears down every server and boots an empty world on the same ports and token.
+  inputs (`AMBER_SCRIPT` in `scripts/demo.py`) one at a time. Each is a real inbound MCP call on amberd. Approvals stay
+  with the visitor, except that step 2 approves the RFQs if the visitor hasn't, and specialist escalations are
+  acknowledged as `script:alpha-reviewer`.
+- **The scripted chat provider** (`AMBER_ASSISTANT_PROVIDER=demo`): deterministic replies from the live job state. No
+  key, 0 paid calls.
+- **Self-healing.** amberd restarts 45 s after a crash. **Reset demo** boots an empty world on the same ports and token.
+
+## Memory and CPU (measured)
+
+What keeps it small: one interpreter for the 9 MCP servers, no Node process, production dependencies only
+(`uv sync --no-dev`), `MALLOC_ARENA_MAX=2`, one call at a time per MCP server (`config/servers.yaml`), and
+`fixtures/parse_cache`, mcp-doc-parser's own content-addressed parse cache captured from one real run and copied into
+every fresh world, so the scanned quote is not OCR'd on every boot. A changed fixture or parser version misses the
+cache and parses for real. Refresh it with `scripts/capture_parse_cache.py`.
+
+Measured 2026-12-08 on Docker Desktop (Apple silicon, **linux/arm64** image), one run each, with `measure.sh` (not in the
+repo): `docker run`, poll an authenticated `/api/jobs` through the UI port until it answers (cold start), then
+`python scripts/smoke_hosted_demo.py --base http://127.0.0.1:17862 --token <T> --reset [--timeout 900]`, while
+sampling `docker stats --no-stream` back to back and reading `/sys/fs/cgroup/memory.peak` and `memory.events`.
+
+| | Before (Node + 9 interpreters) | After, no limits | After, `--memory=500m --memory-swap=500m --cpus=0.1` |
+|---|---|---|---|
+| Smoke (`smoke_hosted_demo.py --reset`) | 35 PASS / 0 FAIL | 35 PASS / 0 FAIL | **35 PASS / 0 FAIL** (`--timeout 900`), `oom_kill 0` |
+| Idle RSS, sum of `ps -eo rss` | ~1,134 MiB (12 processes) | ~365 MiB (3 processes) | |
+| Peak `docker stats` | 1,217.5 MiB (53 samples) | 406.9 MiB (43 samples) | 419.5 MiB (254 samples) |
+| cgroup `memory.peak` (includes page cache) | | 475 MiB | 466 MiB (488,927,232 B) of the 500 MiB limit |
+| Cold start to ready | 15 s | 4 s | 142 s |
+| Image size (`docker image inspect .Size`) | 1.87 GB | 1.22 GB | |
+
+At 0.1 CPU the Amber steps are slow but finish: goal ~12 s, supplier replies ~98 s, Rev B ~19 s, chase ~8 s. The UI
+binds the public port first, so the page loads while the world is still booting.
+
+**Margin:** at 0.1 CPU the peak is about 34 MiB under the 500 MiB cap. That is enough for the scripted path, but it is
+not a large margin. The largest single process at peak is amberd (~245 MiB RSS while it levels the five quotes).
+
+**Not measured:** linux/amd64 (Render runs amd64; these numbers are arm64) and Render itself.
 
 ## Where to host it
 
-Measured on this image: about 1.0 GiB RSS idle, 1.27 GiB peak during a full run (`docker stats` after
-`scripts/smoke_hosted_demo.py`, linux/amd64 under emulation on an M-series Mac, 1 sample each). Cold start to ready
-takes about 20 to 26 s.
-
 | Host | Free tier | Fits? |
 |---|---|---|
-| **GitHub Codespaces** (`.devcontainer/`) | Pro: 180 core-hours/month (90 h on a 2-core machine), free: 120 | **Yes. Free route.** Runs only while the codespace is running; it stops after the idle timeout (max 4 h) |
-| Hugging Face Spaces (Docker) | 16 GB RAM, but Docker Spaces need HF PRO ($9/month) | Yes, if you pay. The `/api/repos/create` call returned `402 Payment Required` on 2026-12-06 |
-| Render (free web service) | 512 MB RAM, sleeps after 15 min | No: about 1 GiB needed |
-| Koyeb (free) | 512 MB RAM | No |
-| Google Cloud Run | 2 GiB instance fits, free request quota | Works, but needs a billing account. `--max-instances 1 --min-instances 0`; state is lost when it scales to zero, so every cold start is a fresh demo |
-| Fly.io / Railway | trial credit only | Not free |
+| **GitHub Codespaces** (`.devcontainer/`) | Pro: 180 core-hours/month, free: 120 | Yes. Runs only while the codespace runs (idle timeout max 4 h) |
+| **Render** (free web service, `render.yaml`) | 512 MB RAM, 0.1 CPU, sleeps after 15 min | Fits in memory (see above). Slow: ~2.5 min cold start after a sleep, ~1.5 min for the supplier-replies step |
+| Google Cloud Run | free request quota, needs billing | Works. Every scale-to-zero cold start is a fresh demo |
 | Vercel / Netlify / GitHub Pages | static only | No: the backend is Python processes |
 
-## GitHub Codespaces (free)
+## GitHub Codespaces
+
+Click the badge in the README, or:
 
 ```bash
-gh auth refresh -h github.com -s codespace                     # once
-gh codespace create -R <owner>/<repo> -b main -m basicLinux32gb --idle-timeout 240m
-gh codespace ports visibility 7860:public -c <codespace-name>  # after the demo is up (~3-5 min first build)
+gh codespace create -R manyakaistha/tern-demo -b main -m basicLinux32gb --idle-timeout 240m
+gh codespace ports visibility 7860:public -c <codespace-name>   # after the demo is up (first build a few minutes)
 ```
 
-The demo starts by itself (`.devcontainer/devcontainer.json`, `postStartCommand`). Share
-`https://<codespace-name>-7860.app.github.dev`. When the codespace stops, start it again from github.com/codespaces;
-the demo restarts fresh and the port must be made public again.
+The demo starts by itself (`postStartCommand`, detached with `setsid -f`); logs in `/tmp/tern-demo.log`. Share
+`https://<codespace-name>-7860.app.github.dev`.
 
-## Hugging Face Spaces (needs HF PRO)
+## Render
 
-```bash
-hf auth login                                                  # once, with a write token
-scripts/publish_hf_space.sh <hf-user>/tern-demo                # stage and inspect, uploads nothing
-scripts/publish_hf_space.sh <hf-user>/tern-demo --publish      # create the Space (public) and upload
-```
-
-The script uploads the committed `HEAD` only, without `docs/deck`, `docs/design` and `video` (HF rejects files over 10 MB without
-LFS), and swaps in `deploy/huggingface/README.md`. That file's front matter (`sdk: docker`, `app_port: 7860`) tells HF
-to build the `Dockerfile`. The first build takes a few minutes. The app is then at
-`https://<hf-user>-tern-demo.hf.space`.
-
-**A public Space shows its files to anyone.** The GitHub repo is private, so publishing a public Space publishes the
-source. `--private` keeps the Space private, but then only you and invited members can open it.
+Click *Deploy to Render* in the README (Blueprint `render.yaml`: Docker runtime, free plan, health check `/`). The
+service sleeps after 15 minutes idle and boots a fresh world on the next visit.
 
 ## Any other Docker host
 
 ```bash
 docker build -t tern-demo .
-docker run --rm -p 7860:7860 tern-demo               # http://localhost:7860; the host's $PORT wins if it sets one
+docker run --rm -p 7860:7860 tern-demo             # http://localhost:7860; the host's $PORT wins if it sets one
 ```
 
-Optional env: `AMBER_TOKEN` (fixed bearer token; default is random per boot), `PORT`,
-`MC_ALLOWED_HOSTS` (default `all`; or comma-separated host names).
+Optional env: `AMBER_TOKEN` (fixed bearer token; default random per boot), `PORT`, `MC_ALLOWED_HOSTS` (default `all`),
+`TERN_PARSE_CACHE=0` (parse everything for real).
 
 ## Verify a deployment
 
 ```bash
-# full visitor path over the public URL: Amber steps, chat, typed confirm -> 1 DRAFT PO, crash + auto-resume, reset
-uv run --all-packages python scripts/smoke_hosted_demo.py --base https://<host> --token <AMBER_TOKEN> --reset
-# the Demo-mode panel in a real browser (desktop + 390px phone), screenshots in var/demo-mode
-uv run --with playwright python scripts/capture_demo_mode.py --base https://<host>
+python scripts/smoke_hosted_demo.py --base https://<host> --token <AMBER_TOKEN> --reset --timeout 900
 ```
 
-Both need a fresh world (after boot or Reset demo). The smoke check needs the token, so set `AMBER_TOKEN` as a Space
-secret if you want to run it against the Space.
+It needs a fresh world (after boot or Reset demo) and the token, so set `AMBER_TOKEN` on the host to run it remotely.
 
 ## Known limits
 
 - One shared sandbox. Visitors see each other's steps and anyone can reset it.
-- The bearer token is compiled into the public JS bundle, so it isn't a secret on a hosted demo. It only guards
-  synthetic data, and amberd still binds to `127.0.0.1`.
-- Voice input is off (no transcription key). Spoken replies fall back to the browser's speech synthesis.
-- The chat answers a fixed set of intents (brief, decisions, why this supplier, flags, what Tern did, what changed,
-  stage the award). Anything else gets the brief.
+- The bearer token is compiled into the public JS bundle, so it isn't a secret here. It only guards fictional data,
+  and amberd binds to `127.0.0.1`.
+- Voice input is off. The chat answers a fixed set of intents; anything else gets the brief.
