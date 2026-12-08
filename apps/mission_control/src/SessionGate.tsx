@@ -5,6 +5,12 @@ import "./session.css";
 
 type Session = { mode: "identity" | "development"; authenticated: boolean; actor?: string };
 
+// The public hosted demo (VITE_PUBLIC_DEMO=1) never shows the sign-in form: its token is compiled into the bundle.
+// The page is served before the demo world finishes booting, so /api answers 502 for a while (minutes on a 0.1 CPU
+// free host). Until it answers, keep a "starting" screen up and retry instead of falling back to sign-in.
+const PUBLIC_DEMO = import.meta.env.VITE_PUBLIC_DEMO === "1";
+const STARTUP_RETRY_MS = 3_000;
+
 export function SessionGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"checking" | "signin" | "ready">("checking");
   const [session, setSession] = useState<Session | null>(null);
@@ -12,12 +18,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);
+  const [waitedS, setWaitedS] = useState(0);
 
   async function verify() {
     const currentRevision = revision.current;
     const response = await fetch("/api/session", { headers: authHeaders({ Accept: "application/json" }), cache: "no-store", signal: AbortSignal.timeout(15_000) });
     if (currentRevision !== revision.current) return false;
     if (response.status === 401 || response.status === 403) {
+      if (PUBLIC_DEMO) throw new Error(`${PRODUCT_NAME} rejected the demo session (${response.status}).`);
       clearSessionToken();
       setState("signin");
       return false;
@@ -33,10 +41,21 @@ export function SessionGate({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    verify().catch((reason: Error) => { setError(reason.message); setState("signin"); });
+    let stopped = false;
+    let retry = 0;
+    const started = Date.now();
+    const tick = PUBLIC_DEMO ? window.setInterval(() => setWaitedS(Math.round((Date.now() - started) / 1000)), 1_000) : 0;
+    const attempt = () => verify()
+      .then(ok => { if (ok) window.clearInterval(tick); })
+      .catch((reason: Error) => {
+        if (stopped) return;
+        if (PUBLIC_DEMO) { retry = window.setTimeout(attempt, STARTUP_RETRY_MS); return; }
+        setError(reason.message); setState("signin");
+      });
+    attempt();
     // Revalidate expiring/revoked keys without persisting credentials in browser storage.
     const timer = window.setInterval(() => { verify().catch(() => {}); }, 60_000);
-    return () => window.clearInterval(timer);
+    return () => { stopped = true; window.clearInterval(timer); window.clearInterval(tick); window.clearTimeout(retry); };
   }, []);
 
   async function signIn(event: FormEvent) {
@@ -54,7 +73,16 @@ export function SessionGate({ children }: { children: ReactNode }) {
     } finally { setBusy(false); }
   }
 
-  if (state === "checking") return <main className="session-page" aria-busy="true"><p role="status">Connecting to {PRODUCT_NAME}…</p></main>;
+  if (state === "checking" || (PUBLIC_DEMO && state === "signin")) return <main className="session-page" aria-busy="true">
+    {PUBLIC_DEMO
+      ? <div className="session-form" role="status" aria-live="polite">
+          <p className="session-brand">{PRODUCT_NAME} demo</p>
+          <h1>Starting the demo…</h1>
+          <p>The demo world boots on first visit. On a free host this can take two to three minutes after a quiet spell. This page continues by itself; no sign-in needed.</p>
+          {waitedS >= 5 && <p className="session-note">Waiting {waitedS} s</p>}
+        </div>
+      : <p role="status">Connecting to {PRODUCT_NAME}…</p>}
+  </main>;
   if (state === "signin") return <main className="session-page">
     <form className="session-form" onSubmit={signIn}>
       <p className="session-brand">{PRODUCT_NAME}</p>
