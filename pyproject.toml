@@ -1,5 +1,5 @@
-# Amber Computer monorepo: uv workspace root (virtual; never built itself).
-# Members are discovered by glob, so adding servers/<name>/pyproject.toml needs NO edit here.
+# Tern hosted demo: uv workspace root (virtual; never built itself). A pruned copy of the main repo
+# (github.com/manyakaistha/amber-computer layout) holding only what scripts/demo.py --public runs.
 [project]
 name = "amber-computer"
 version = "0.1.0"
@@ -10,19 +10,4 @@ package = false
 
 [tool.uv.workspace]
 members = ["packages/*", "apps/*", "servers/*"]
-exclude = ["apps/mission_control"]  # Node/Vite app, not a Python package
-
-[dependency-groups]
-dev = [
-  "pytest>=8",
-  "datamodel-code-generator==0.100.0",
-]
-
-[tool.pytest.ini_options]
-testpaths = ["tests", "evals", "servers"]
-addopts = "-ra --strict-markers --import-mode=importlib"
-markers = [
-  "live: needs the real Anthropic API (excluded from make verify)",
-  "chaos: real SIGKILL crash tests",
-  "e2e: real MCP client over Streamable HTTP against an amberd subprocess",
-]
+exclude = ["apps/mission_control"]  # Node/Vite app, built into static files by the Dockerfile

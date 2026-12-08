@@ -13,8 +13,6 @@ dependencies = [
   "ocrmypdf==17.14.2",
   "Pillow==13.0.0",
   "numpy==2.5.5",
-  # fixture renderer (fixtures/generate_docs.py) and the real-bytes tests need it in the workspace venv
-  "reportlab==5.1.0",
 ]
 
 [project.scripts]

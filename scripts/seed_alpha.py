@@ -3,7 +3,7 @@
 
     uv run --all-packages python scripts/seed_alpha.py --dir var/mission_control_seed [--token SECRET] [--finish]
 
-It reuses the e2e harness (``evals/test_wave2_procurement_e2e.py``, ``evals/test_job2_late_submittals_e2e.py``): seven
+It reuses the demo-world helpers (``scripts/world_procurement.py``, ``scripts/world_job2.py``): seven
 real MCP server subprocesses plus amberd (which now also serves ``/api``), the rendered Alpha fixtures, real PDFs in the
 blob store. Job #1 stops with the Rev B award ticket OPEN (the provisional Rev A ticket is SUPERSEDED, the old nonce
 is STALE) so the UI can approve it live; ``--finish`` approves it. Specialist escalations (R-22: V-A's
@@ -30,12 +30,12 @@ import yaml
 from amber_connectors_sdk.proc import kill_tree
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evals"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from mcp import Client  # noqa: E402
-from test_connectors_harness import ServerProc, call  # noqa: E402
-from test_job2_late_submittals_e2e import start_job as start_job2, submit_window  # noqa: E402
-from test_wave2_procurement_e2e import (  # noqa: E402
+from world_harness import ServerProc, call  # noqa: E402
+from world_job2 import start_job as start_job2, submit_window  # noqa: E402
+from world_procurement import (  # noqa: E402
     AMBERD, World, approve, receive, start_job, submit_context, ticket, until_state,
 )
 
@@ -52,7 +52,7 @@ class FixedPortServerProc(ServerProc):
         self.proc = subprocess.Popen(
             [sys.executable, "-m", self.module, "serve", *self.args, "--port", str(self.port)],
             stdout=self.log, stderr=self.log, env={**os.environ, **self.env}, cwd=str(self.tmp))
-        deadline = time.time() + 40
+        deadline = time.time() + float(os.environ.get("TERN_START_TIMEOUT", "40"))  # slow hosts (0.1 CPU) need more
         while time.time() < deadline:
             if self.proc.poll() is not None:
                 raise RuntimeError(f"{self.module} exited:\n{(self.tmp / f'{self.module}.log').read_text()[-1500:]}")

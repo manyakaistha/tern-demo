@@ -2,23 +2,12 @@
 .venv
 **/__pycache__
 **/*.pyc
-.pytest_cache
 **/node_modules
 apps/mission_control/dist
-var
-store
 *.db
 *.db-wal
 *.db-shm
 .env
 .env.*
-!.env.example
-.claude
-# large presentation assets the demo never reads
-docs/deck
-docs/design
-video
-audit
 *.pdf
 !fixtures/**/*.pdf
-!**/fixtures/**/*.pdf
