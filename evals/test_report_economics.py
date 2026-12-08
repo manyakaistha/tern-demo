@@ -69,12 +69,14 @@ def test_live_refuses_without_a_provider_key():
 
 
 def test_specialist_usage_parses_the_real_specialist_warning():
-    usage = LlmUsage(calls=2, input_tokens=1200, output_tokens=345, cache_read_tokens=50, models=["claude-sonnet-5-5"])
+    usage = LlmUsage(calls=2, input_tokens=1200, output_tokens=345, cache_read_tokens=50, cache_write_tokens=20, cache_write_1h_tokens=10,
+                     reasoning_tokens=15, provider="anthropic", models=["claude-sonnet-5-5"])
     warning = usage_warning(usage, Pricing.default())
     got = specialist_usage({"warnings": warning})
     expected = Pricing.default().cost_usd(usage)
-    assert got == {"llm_calls": 2, "input_tokens": 1200, "output_tokens": 345, "cost_usd": expected,
-                   "pricing_version": Pricing.default().version, "models": ["claude-sonnet-5-5"]}
+    assert got == {"llm_calls": 2, "input_tokens": 1200, "output_tokens": 345, "cache_read_tokens": 50,
+                   "cache_write_tokens": 20, "cache_write_1h_tokens": 10, "reasoning_tokens": 15, "provider": "anthropic", "basis": "billed",
+                   "cost_usd": expected, "pricing_version": Pricing.default().version, "models": ["claude-sonnet-5-5"]}
     assert specialist_usage({"warnings": [{"code": "EXTRACTOR_DISAGREEMENT", "message": "x"}]}) == {"llm_calls": 0}
     assert specialist_usage({}) == {"llm_calls": 0}
 

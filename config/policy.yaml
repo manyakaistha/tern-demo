@@ -1,4 +1,4 @@
-# HITL / engine policy (blueprint 4.5, 4.2). The `rbac` section IS read by amberd.identity.rbac (fail closed on a malformed section); every other value below is still documentation only (audit R-40: no code loads it). Confidence bands live in servers/specialist_common confidence.py.
+# HITL / engine policy (blueprint 4.5, 4.2). The `rbac` section IS read by amberd.identity.rbac and `approval_delegation` by amberd serve (amber_harness.approval_policy, from <--config>/policy.yaml); both fail closed on a malformed section. Every other value below is still documentation only (audit R-40: no code loads it). Confidence bands live in servers/specialist_common confidence.py.
 confidence_bands: {high: 0.85, medium: 0.60}
 budget: {default_max_usd: 5.0, default_max_llm_calls: 200, warning_ratio: 0.8}
 engine:
@@ -8,8 +8,16 @@ engine:
   retry: {base_seconds: 2, max_seconds: 60, jitter: 0.2}
 rbac:
   roles:
-    admin: [read, send_message, update_record, issue_order, admin_connections, approve_action, manage_mandates]
+    admin: [read, "usage:read", send_message, update_record, issue_order, admin_connections, approve_action, manage_mandates]
     project_manager: [read, send_message, update_record, approve_action, manage_mandates]
     operator: [read, send_message, update_record]
     approver: [read, approve_action, issue_order]
     auditor: [read]
+# Absent approver: a ticket of a listed trigger type gets a decision deadline on the engine clock; past it, the ticket
+# becomes EXPIRED and a delegated ticket opens that only backup_approver may decide (a late primary decision is refused).
+# Off here; scripts/reliability_demo.py enables it in its own config copy.
+approval_delegation:
+  enabled: false
+  timeout_hours: 48
+  backup_approver: "script:backup-approver"
+  trigger_types: [IRREVERSIBLE_ACTION]

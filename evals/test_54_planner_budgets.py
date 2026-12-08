@@ -241,14 +241,16 @@ async def test_a_flag_on_plans_an_unfamiliar_job_and_dispatch_runs_through_appro
         await w.done()
 
 
-async def test_a_flag_off_is_the_shipped_path_even_with_a_planner_that_would_answer(tmp_path):
+async def test_a_opt_out_is_template_only_even_with_a_planner_that_would_answer(tmp_path, monkeypatch):
+    # The adaptive planner is the DEFAULT for a goal with no template; AMBER_ADAPTIVE_PLANNER=0 is the explicit opt-out.
+    monkeypatch.setenv("AMBER_ADAPTIVE_PLANNER", "0")
     w = await world(tmp_path)
     try:
         env = await w.create()
         job = env["result"]["job_id"]
         st = await w.state(job)
-        assert st["node_counts"] == {}, "flag off must not plan an unfamiliar job"
-        assert w.llm.calls == ["goal"], "flag off: only the shipped goal classification may call the model"
+        assert st["node_counts"] == {}, "opt-out must not plan an unfamiliar job"
+        assert w.llm.calls == ["goal"], "opt-out: only the shipped goal classification may call the model"
         [t] = st["open_hitl"]
         assert t["title"].startswith("Capability gap") and "catalog_planner" not in json.dumps(t)
         [(diff,)] = w.db("SELECT proposed_diff FROM hitl_requests WHERE job_id=?", job)

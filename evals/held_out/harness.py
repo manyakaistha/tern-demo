@@ -59,6 +59,24 @@ def write_replay() -> dict[str, str]:
     return keys
 
 
+def stage_frozen_replay(destination: Path) -> Path:
+    """Re-key the unchanged, pinned answers for the current prompt in a disposable directory.
+
+    Prompt evolution must not require re-freezing or rewriting held-out answers. These remain hand-authored
+    answers, never recordings of the current prompt or evidence of live model quality.
+    """
+    from amber_specialist_common.llm import MODEL, ReplayCache
+    if problems := frozen_problems():
+        raise ValueError(problems)
+    cache, ident = ReplayCache(destination), Identity()
+    for source in sorted(REPLAY_DIR.glob("*.json")):
+        record = json.loads(source.read_text())
+        key = key_for(record["scenario"], ident)
+        cache.put(key, {**record, "key": key, "model": MODEL,
+                        "source": "unchanged frozen hand-authored answer re-keyed for current prompt"})
+    return destination
+
+
 def manifest_now() -> dict[str, Any]:
     return {"scenarios": _digest(HERE / "scenarios.py"),
             "replay": {p.name: _digest(p) for p in sorted(REPLAY_DIR.glob("*.json"))}}

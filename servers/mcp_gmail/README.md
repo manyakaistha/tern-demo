@@ -4,6 +4,10 @@ Durable Gmail ingestion for Amber: remote-Gmail-MCP client, durable sync, MIME/a
 correlation, quarantine, and read-only communication-history MCP tools. This package has no code path that sends,
 modifies or deletes mail (only `search_threads`, `get_message`, `get_thread` are ever called; a test enforces it).
 
+Run: `python -m mcp_gmail serve --db var/gmail.db --port 8731` (or `sync`). It is not in `config/servers.yaml` and the demo does not start it.
+Environment: `AMBER_GMAIL_DB`, `AMBER_GMAIL_CLIENT_ID`, `AMBER_GMAIL_CLIENT_SECRET`, `AMBER_GMAIL_REDIRECT_URI`, `AMBER_GMAIL_TOKEN_KEY`,
+`AMBER_GMAIL_CORRELATION_SECRET`, `AMBER_GMAIL_MCP_ENDPOINTS` (read in `__main__.py`; the token key also in `oauth.py`).
+
 ## Primary path: Google's official remote Gmail MCP server
 `remote_client.py` speaks Streamable HTTP to `https://gmailmcp.googleapis.com/mcp/v1` (primary) falling back to
 `/mcp/v1self`, with INJECTED user-delegated credentials (`SealedCredentials`: Fernet-encrypted in the connection

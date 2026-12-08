@@ -275,8 +275,11 @@ def job_activity(c: Any, job: Any) -> dict[str, Any]:
         return out
 
     def ticket_step(t: dict[str, Any]) -> dict[str, Any]:
-        who = f" by {t['resolved_by'].split(':', 1)[-1]}" if t["resolved_by"] and t["status"] in ("APPROVED", "EDITED", "REJECTED") else ""
-        return _step(f"hitl:{t['hitl_id']}", "approval", f"Your decision: {_clip(t['title'], 90)}", HITL_STATUS[t["status"]],
+        decided = bool(t["resolved_by"]) and t["status"] in ("APPROVED", "EDITED", "REJECTED")
+        auto = decided and t["resolved_by"] == "script:unrestricted-mode"
+        who = " automatically (Unrestricted mode)" if auto else f" by {t['resolved_by'].split(':', 1)[-1]}" if decided else ""
+        title = f"{'Decided automatically' if auto else 'Your decision'}: {_clip(t['title'], 90)}"
+        return _step(f"hitl:{t['hitl_id']}", "approval", title, HITL_STATUS[t["status"]],
                      started_at=hitl_opened.get(t["hitl_id"]) or t["created_at"],
                      ended_at=t["resolved_at"], detail=HITL_DETAIL[t["status"]] + who,
                      meta={"hitl_id": t["hitl_id"], "severity": t["severity"]})

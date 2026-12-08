@@ -7,7 +7,7 @@ from enum import Enum
 from typing import Any, Literal
 
 from amber_schemas.base import AmberBase
-from pydantic import ConfigDict, Field, confloat, conint, constr
+from pydantic import ConfigDict, Field, RootModel, confloat, conint, constr
 
 
 class Status(Enum):
@@ -15,6 +15,10 @@ class Status(Enum):
     PARTIAL = 'PARTIAL'
     NEEDS_HUMAN = 'NEEDS_HUMAN'
     ERROR = 'ERROR'
+
+
+class ModelTokenCounts(RootModel[dict[str, dict[str, conint(ge=0)]]]):
+    root: dict[str, dict[str, conint(ge=0)]]
 
 
 class AnchorType(Enum):
@@ -170,9 +174,12 @@ class CostTelemetry(AmberBase):
     latency_ms: conint(ge=0)
     llm_calls: conint(ge=0)
     models: list[str] | None = None
+    by_model: ModelTokenCounts | None = None
+    recorded_by_model: ModelTokenCounts | None = None
     input_tokens: conint(ge=0)
     cache_read_tokens: conint(ge=0) | None = None
     cache_write_tokens: conint(ge=0) | None = None
+    cache_write_1h_tokens: conint(ge=0) | None = None
     output_tokens: conint(ge=0)
     cost_usd: confloat(ge=0.0)
     pricing_version: str | None = Field(

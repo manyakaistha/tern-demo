@@ -1,0 +1,433 @@
+{
+ "meta": {
+  "command": "scripts/live_model_runs.py --matrix /tmp/amblr-smoke2.suVp/matrix.yaml --scenarios heldout --heldout a_unfamiliar_job_waits_and_loop --out /tmp/amblr-smoke2.suVp/out --codex-home /Users/manyakaistha/.codex --max-usd-imputed 0.50",
+  "started_at": "2026-12-08T10:25:24.470962+00:00",
+  "git_sha": "997b40d",
+  "price_source": "LiteLLM list snapshot 2026-12-08 (docs/production/USAGE_SOURCES.md)",
+  "prices": {
+   "claude-haiku-5-5": {
+    "input": 0.1,
+    "cache_read": 0.01,
+    "cache_write": 0.125,
+    "cache_write_1h": 0.2,
+    "output": 0.5
+   },
+   "gpt-6.1-terra": {
+    "input": 1.0,
+    "cache_read": 0.05,
+    "cache_write": 1.25,
+    "cache_write_1h": null,
+    "output": 5.0
+   }
+  },
+  "cli_versions": {
+   "claude": "2.1.339 (Claude Code)",
+   "codex": "codex-cli 0.174.0"
+  },
+  "claude_config_dir": "/Users/manyakaistha/.claude-pool",
+  "codex_home": "/Users/manyakaistha/.codex",
+  "concurrency": "2 (default)",
+  "max_usd_imputed": 0.5,
+  "env_vars_dropped": [
+   "ANTHROPIC_AUTH_TOKEN",
+   "CLAUDECODE",
+   "CLAUDE_CODE_ENTRYPOINT"
+  ],
+  "finished_at": "2026-12-08T10:25:37.222924+00:00",
+  "imputed_usd_total": 0.029574
+ },
+ "by_model": [
+  {
+   "provider": "claude_code",
+   "model": "claude-haiku-5-5",
+   "effort": null,
+   "runs": 1,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "scenarios": [
+    "heldout:a_unfamiliar_job_waits_and_loop"
+   ],
+   "calls": {
+    "mean": 1.0,
+    "min": 1,
+    "max": 1
+   },
+   "tokens": {
+    "input_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_read_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_write_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_write_1h_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "output_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "reasoning_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "total_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    }
+   },
+   "imputed_usd_per_run": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "reported_usd_per_run": {
+    "mean": 0.0,
+    "min": 0,
+    "max": 0
+   },
+   "runs_with_reported_usd": 1,
+   "wall_s": {
+    "mean": 0.873,
+    "min": 0.873,
+    "max": 0.873
+   },
+   "replay_hits": 0,
+   "transcripts_found_runs": 1
+  },
+  {
+   "provider": "codex_cli",
+   "model": "gpt-6.1-terra",
+   "effort": "low",
+   "runs": 1,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "scenarios": [
+    "heldout:a_unfamiliar_job_waits_and_loop"
+   ],
+   "calls": {
+    "mean": 1.0,
+    "min": 1,
+    "max": 1
+   },
+   "tokens": {
+    "input_tokens": {
+     "mean": 28674.0,
+     "min": 28674,
+     "max": 28674
+    },
+    "cache_read_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_write_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_write_1h_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "output_tokens": {
+     "mean": 180.0,
+     "min": 180,
+     "max": 180
+    },
+    "reasoning_tokens": {
+     "mean": 103.0,
+     "min": 103,
+     "max": 103
+    },
+    "total_tokens": {
+     "mean": 28854.0,
+     "min": 28854,
+     "max": 28854
+    }
+   },
+   "imputed_usd_per_run": {
+    "mean": 0.029574,
+    "min": 0.029574,
+    "max": 0.029574
+   },
+   "reported_usd_per_run": null,
+   "runs_with_reported_usd": 0,
+   "wall_s": {
+    "mean": 11.737,
+    "min": 11.737,
+    "max": 11.737
+   },
+   "replay_hits": 0,
+   "transcripts_found_runs": 1
+  }
+ ],
+ "runs": [
+  {
+   "run_id": "001-claude_code-claude-haiku-5-5-heldout-a_unfamiliar_job_waits_and_loop-r1",
+   "provider": "claude_code",
+   "model": "claude-haiku-5-5",
+   "effort": null,
+   "scenario": "heldout:a_unfamiliar_job_waits_and_loop",
+   "repeat": 1,
+   "started_at": "2026-12-08T10:25:24.579618+00:00",
+   "wall_s": 0.873,
+   "job_ids": [
+    "job_01M9AJZJY68TECY1NHEGHJT2AS"
+   ],
+   "store": "/private/tmp/amblr-smoke2.suVp/out/runs/001-claude_code-claude-haiku-5-5-heldout-a_unfamiliar_job_waits_and_loop-r1/world/harness.db",
+   "outcome": "PLANNER_UNAVAILABLE",
+   "passed": false,
+   "expected": "PLANNED with a plan and no tickets",
+   "errors": [],
+   "detail": "all LLM providers failed: claude error subtype=success: Not logged in \u00b7 Please run /login",
+   "missing_capabilities": [],
+   "unauthorized_capabilities": [],
+   "missing_fields": [],
+   "first_open_tickets": [
+    "MISSING_DATA"
+   ],
+   "final_status": "PLANNING",
+   "open_tickets_at_end": [
+    "MISSING_DATA"
+   ],
+   "scripted_approvals": 0,
+   "drive_rounds": 1,
+   "mail_sent": 0,
+   "replay": {
+    "dir_empty_at_start": true,
+    "hits": 0,
+    "check": "PASS"
+   },
+   "cli_stdout": {
+    "basis": "CLI stdout usage per call (AMBER_CLI_USAGE_LOG)",
+    "calls": 1,
+    "error_calls": 1,
+    "failed_calls": [
+     "LlmUnavailable"
+    ],
+    "schema_invalid": 0,
+    "usage_limited_calls": 0,
+    "tokens": {
+     "input_tokens": 0,
+     "cache_read_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "output_tokens": 0,
+     "reasoning_tokens": 0,
+     "total_tokens": 0
+    }
+   },
+   "spans": {
+    "basis": "telemetry_spans in the run's Amber store",
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "span_cost_usd": 0.0,
+    "unpriced_calls": 0,
+    "llm_spans": 0,
+    "specialist_spans": 0,
+    "pricing_versions": [],
+    "cost_basis": [],
+    "total_tokens": 0
+   },
+   "transcripts": {
+    "basis": "CLI transcript files for each call's own cwd (amber_harness.usage_transcripts)",
+    "totals": {
+     "calls": 0,
+     "input_tokens": 0,
+     "cache_read_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "output_tokens": 0,
+     "reasoning_tokens": 0,
+     "models": {},
+     "total_tokens": 0
+    },
+    "calls_with_transcript": 1,
+    "calls_without_transcript": 0,
+    "missing_cwds": [],
+    "files": 1,
+    "status": "FOUND",
+    "source": "/Users/manyakaistha/.claude-pool/projects"
+   },
+   "imputed_usd": {
+    "basis": "imputed: cli_stdout tokens x LiteLLM list snapshot 2026-12-08 (docs/production/USAGE_SOURCES.md)",
+    "usd": 0.0
+   },
+   "reported_usd": {
+    "basis": "CLI-reported total_cost_usd (Claude only)",
+    "usd": 0,
+    "calls_reporting": 1
+   },
+   "diff_spans_minus_transcripts": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   },
+   "diff_stdout_minus_transcripts": {
+    "calls": 1,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   },
+   "diff_spans_minus_stdout": {
+    "calls": -1,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   }
+  },
+  {
+   "run_id": "002-codex_cli-gpt-6.1-terra-low-heldout-a_unfamiliar_job_waits_and_loop-r1",
+   "provider": "codex_cli",
+   "model": "gpt-6.1-terra",
+   "effort": "low",
+   "scenario": "heldout:a_unfamiliar_job_waits_and_loop",
+   "repeat": 1,
+   "started_at": "2026-12-08T10:25:25.458150+00:00",
+   "wall_s": 11.737,
+   "job_ids": [
+    "job_01M9AJZYD37BHSVP4EZV143WDN"
+   ],
+   "store": "/private/tmp/amblr-smoke2.suVp/out/runs/002-codex_cli-gpt-6.1-terra-low-heldout-a_unfamiliar_job_waits_and_loop-r1/world/harness.db",
+   "outcome": "CAPABILITY_GAP",
+   "passed": false,
+   "expected": "PLANNED with a plan and no tickets",
+   "errors": [],
+   "detail": "The catalog can check vendor history and financial flags and prepare approved emails, but it cannot condition reminders on whether confirmation was received or stop them after confirmation. The available loop always runs its full iteration count.",
+   "missing_capabilities": [
+    "mcp-workflow.conditional_branch"
+   ],
+   "unauthorized_capabilities": [],
+   "missing_fields": [],
+   "first_open_tickets": [
+    "MISSING_DATA"
+   ],
+   "final_status": "PLANNING",
+   "open_tickets_at_end": [
+    "MISSING_DATA"
+   ],
+   "scripted_approvals": 0,
+   "drive_rounds": 1,
+   "mail_sent": 0,
+   "replay": {
+    "dir_empty_at_start": true,
+    "hits": 0,
+    "check": "PASS"
+   },
+   "cli_stdout": {
+    "basis": "CLI stdout usage per call (AMBER_CLI_USAGE_LOG)",
+    "calls": 1,
+    "error_calls": 0,
+    "failed_calls": [],
+    "schema_invalid": 0,
+    "usage_limited_calls": 0,
+    "tokens": {
+     "input_tokens": 28674,
+     "cache_read_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "output_tokens": 180,
+     "reasoning_tokens": 103,
+     "total_tokens": 28854
+    }
+   },
+   "spans": {
+    "basis": "telemetry_spans in the run's Amber store",
+    "calls": 1,
+    "input_tokens": 28674,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 180,
+    "span_cost_usd": 0.0,
+    "unpriced_calls": 1,
+    "llm_spans": 1,
+    "specialist_spans": 0,
+    "pricing_versions": [],
+    "cost_basis": [
+     "SUBSCRIPTION (imputed at list API price)"
+    ],
+    "total_tokens": 28854
+   },
+   "transcripts": {
+    "basis": "CLI transcript files for each call's own cwd (amber_harness.usage_transcripts)",
+    "totals": {
+     "calls": 1,
+     "input_tokens": 28674,
+     "cache_read_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "output_tokens": 180,
+     "reasoning_tokens": 103,
+     "models": {
+      "gpt-6.1-terra": 1
+     },
+     "total_tokens": 28854
+    },
+    "calls_with_transcript": 1,
+    "calls_without_transcript": 0,
+    "missing_cwds": [],
+    "files": 1,
+    "status": "FOUND",
+    "source": "/Users/manyakaistha/.codex/sessions"
+   },
+   "imputed_usd": {
+    "basis": "imputed: cli_stdout tokens x LiteLLM list snapshot 2026-12-08 (docs/production/USAGE_SOURCES.md)",
+    "usd": 0.029574
+   },
+   "reported_usd": {
+    "basis": "CLI-reported total_cost_usd (Claude only)",
+    "usd": null,
+    "calls_reporting": 0
+   },
+   "diff_spans_minus_transcripts": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   },
+   "diff_stdout_minus_transcripts": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   },
+   "diff_spans_minus_stdout": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   }
+  }
+ ]
+}

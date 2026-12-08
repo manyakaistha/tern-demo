@@ -1,0 +1,4 @@
+# The ONE metered run (docs/production/LIVE_RUNS.md, "The one billed run"). Only usable with --billed-key-file, which
+# refuses every CLI row in the same invocation. The only allowed row is Sonnet 5.5 on Amber's metered Anthropic provider.
+runs:
+  - {provider: anthropic, model: claude-sonnet-5-5}

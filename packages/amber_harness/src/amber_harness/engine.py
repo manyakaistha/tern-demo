@@ -13,6 +13,8 @@ import json
 import logging
 import os
 import random
+import sqlite3
+import time
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -27,6 +29,7 @@ from amber_harness.events import DONE, canonical, sha256_hex
 from amber_harness.ids import new_job_id, ulid
 from amber_harness.planner.compensation import compensation_summary
 from amber_harness.planner.handlers import PLANNER_HANDLERS
+from amber_harness.quote_versions import quote_metadata
 from amber_harness.store import HarnessStore
 from amber_harness.telemetry import Pricing, SpanRecorder, interrupt_orphan_calls, job_economics
 
@@ -78,6 +81,8 @@ def kill_notice(rec: dict[str, Any] | None) -> str | None:
 
 
 class Engine:
+    journal: Any = None  # optional amber_harness.story.StoryJournal (sidecar; best-effort, never read back)
+
     def __init__(self, store: HarnessStore, *, handlers: dict[str, NodeHandler], connectors: dict[str, Any] | None = None,
                  clock: Clock | None = None, pricing: Pricing | None = None, fanout: int = 4, lease_seconds: int = 300,
                  retry_base_seconds: float = 2.0, retry_max_seconds: float = 60.0) -> None:
@@ -101,11 +106,15 @@ class Engine:
         self.cancel_listeners: list[Any] = []  # async fn(job_id, cancel_result): amberd pushes "job cancelled" signals
         self._inflight_changed = asyncio.Condition()
         self.started = False
+        self._scheduler_tick_started: float | None = None
+        self._wake_requested_at: float | None = None
         # (goal_spec, dry_run) -> (plan | None, intake ticket specs); installed by amberd, which owns the templates
         self.intake_planner: Any = None
         # E7: the E1 authority gate (planner.authority.AuthorityGate) revisions and deferred plans are checked against;
         # installed by amberd, which owns identity. None = no plan-time authority check (dispatch still gates).
         self.authority: Any = None
+        # Absent-approver delegation (approval_policy.ApprovalDelegation); installed by amberd from policy.yaml. None = off.
+        self.approval_delegation: Any = None
         # #54: one guard in front of every model call and every model-using specialist dispatch (jobs.max_usd always; the
         # project budget when amberd installs one). Replaced by amberd when identity is configured.
         self.budget_guard: BudgetGuard = BudgetGuard(self)
@@ -122,6 +131,8 @@ class Engine:
 
     async def start(self) -> dict[str, Any]:
         """Resume after a crash/restart: void dead leases, verify checkpoint+replay == projections."""
+        from amber_harness.story import _wall_iso
+        started_wall = _wall_iso()
         reclaimed = await self.store.tx(core.reclaim_running)
         interrupted = await self.store.tx(interrupt_orphan_calls)  # R-35: a call with a start and no span never returned
         jobs = await self.store.read(lambda c: [r[0] for r in c.execute(
@@ -130,10 +141,15 @@ class Engine:
         for j in jobs:
             hashes[j] = await self.store.read(lambda c, j=j: core.verify_resume(c, j))
         self.started = True
+        boot = {"reclaimed": reclaimed, "interrupted_calls": interrupted, "verified_jobs": hashes}
+        if self.journal is not None:
+            await self.journal.boot(self, started_wall=started_wall, result=boot)
         self._wake.set()
-        return {"reclaimed": reclaimed, "interrupted_calls": interrupted, "verified_jobs": hashes}
+        return boot
 
     def wake(self) -> None:
+        if self._wake_requested_at is None:
+            self._wake_requested_at = time.monotonic()
         self._wake.set()
 
     rate_limit_max_parks = 12
@@ -239,17 +255,26 @@ class Engine:
             data = base64.b64decode(a["content_b64"]) if "content_b64" in a else a["content"].encode()
             aid = "sha256:" + sha256_hex(data)
             p = self.store.blobs.put(aid, data)
+            meta = a.get("meta", {})
+            revision = a.get("revision", "A")
+            if a["logical_name"].startswith("quote:"):
+                meta = quote_metadata(data, a.get("mime_type", "text/plain"), meta)
+                # Do not invent a supplier revision for an unlabeled quote: dates may establish its order.
+                revision = a.get("revision") or ""
             rows.append({"artifact_id": aid, "logical_name": a["logical_name"], "kind": a.get("kind", "SOURCE_EMAIL"),
                          "mime_type": a.get("mime_type", "text/plain"), "byte_size": len(data), "uri": p.as_uri(),
-                         "revision": a.get("revision", "A"), "source_ref": a.get("source_ref"), "meta": a.get("meta", {})})
+                         "revision": revision, "source_ref": a.get("source_ref"), "meta": meta})
         return rows
 
     async def submit_external_event(self, *, event_kind: str, dedupe_key: str, payload: dict[str, Any],
                                     job_id: str | None = None, artifacts: list[dict[str, Any]] | None = None,
                                     actor: str = "external") -> dict[str, Any]:
         rows = self._artifact_rows(artifacts or [])  # blobs are content-addressed: safe to write before the tx
-        return await self._tx(lambda c: core.submit_external_event(
+        out = await self._tx(lambda c: core.submit_external_event(
             c, job_id=job_id, event_kind=event_kind, dedupe_key=dedupe_key, payload=payload, artifacts=rows, actor=actor))
+        if self.journal is not None:
+            await self.journal.inbound(self, event_kind=event_kind, dedupe_key=dedupe_key, result=out)
+        return out
 
     async def resolve_hitl(self, **kw: Any) -> dict[str, Any]:
         kw.setdefault("now", iso(self.clock.now()))  # receipt expiry runs on the engine's injectable clock
@@ -263,7 +288,17 @@ class Engine:
         kw.setdefault("intake_planner", self.intake_planner)  # set by the admission layer (amberd) that owns templates
         kw.setdefault("known_types", set(self.handlers))
         kw.setdefault("side_effecting_types", self.side_effecting_types())
-        return await self._tx(lambda c: core.resolve_hitl(c, **kw))
+        try:
+            out = await self._tx(lambda c: core.resolve_hitl(c, **kw))
+        except EngineError as e:  # the refusing tx rolled back: only the journal can show a refused (e.g. stale) approval
+            if self.journal is not None and e.code in ("STALE_NONCE", "CONFLICT"):
+                await self.journal.approval(self, hitl_id=kw.get("hitl_id", ""), resolved_by=kw.get("resolved_by"),
+                                            decision=kw.get("decision"), error=e)
+            raise
+        if self.journal is not None:
+            await self.journal.approval(self, hitl_id=kw.get("hitl_id", ""), resolved_by=kw.get("resolved_by"),
+                                        decision=kw.get("decision"))
+        return out
 
     cancel_inflight_wait_seconds = 30.0
 
@@ -575,15 +610,39 @@ class Engine:
             await asyncio.sleep(delay)
 
     async def run_forever(self, stop: asyncio.Event) -> None:
+        stall_file = (
+            os.environ.get("AMBER_SCHEDULER_STALL_FILE")
+            if os.environ.get("AMBER_ENV", "development") != "production"
+            else None
+        )
         while not stop.is_set():
             self._wake.clear()
-            await self._tick()
-            nxt = await self.store.read(core.next_wake_at)
+            self._wake_requested_at = None
+            storage_err = False
+            self._scheduler_tick_started = time.monotonic()
+            try:
+                while stall_file and Path(stall_file).exists() and not stop.is_set():
+                    await asyncio.sleep(0.05)
+                if stop.is_set():
+                    break
+                try:
+                    await self._tick()
+                    nxt = await self.store.read(core.next_wake_at)
+                except (sqlite3.Error, OSError) as exc:
+                    log.warning("scheduler tick deferred after storage error: %s", exc)
+                    nxt = None
+                    storage_err = True
+            finally:
+                self._scheduler_tick_started = None
             timeout = None
-            if nxt is not None:
+            if storage_err:
+                timeout = 0.5
+            elif nxt is not None:
                 timeout = max(0.0, (parse_iso(nxt) - self.clock.now()).total_seconds())
                 if not isinstance(self.clock, SystemClock):
                     timeout = min(timeout, 0.5)
+            elif stall_file:
+                timeout = 0.1
             waiters = [asyncio.create_task(self._wake.wait()), asyncio.create_task(stop.wait()),
                        *self._running.values()]
             await asyncio.wait(waiters, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
@@ -647,6 +706,13 @@ class Engine:
             self._wake.set()
 
     async def close(self) -> None:
-        for t in list(self._running.values()):
+        tasks = list(self._running.values())
+        for t in tasks:
             t.cancel()
+        # Node finally blocks write accounting and release state. Keep the actor alive until they finish.
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self.started = False
+        if self.journal is not None:
+            await self.journal.stop(self)
         self.store.close()

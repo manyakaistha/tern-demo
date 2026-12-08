@@ -1,11 +1,13 @@
 # mcp-erp
 
 Sandbox ERP system of record behind the `mcp-erp` contract tools (`list_vendors`, `get_budget`, `create_rfq`, `record_quote`,
-`create_po_draft`, `void_po`, `list_submittals`, `update_submittal`). **DRAFT only: there is no tool or code path that issues a PO.**
+`create_po_draft`, `void_po`, `list_submittals`, `list_project_parties`, `update_submittal`, `lookup_effect`). **By default it is DRAFT only: no tool issues a PO.**
+The six E6 PO lifecycle tools (`issue_po`, `record_supplier_ack`, `amend_po`, `record_delivery`, `resolve_po_exception`, `get_po`) exist in the contract (16 tools in all) but
+are registered only when you start the server with `--enable-lifecycle`. The demo does not pass that flag, and the agent still drafts only.
 
 ```
 python -m mcp_erp seed  --db var/erp.db                       # deterministic, from fixtures/scenario_alpha.json (no-op if seeded)
-python -m mcp_erp serve --db var/erp.db --blob-dir var/blobs --port 8722
+python -m mcp_erp serve --db var/erp.db --blob-dir var/blobs --port 8722   # add --enable-lifecycle for the PO lifecycle tools
 env fallbacks: AMBER_ERP_DB, AMBER_BLOB_DIR, AMBER_FIXTURE
 ```
 

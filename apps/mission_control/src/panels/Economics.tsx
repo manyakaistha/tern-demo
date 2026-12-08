@@ -5,6 +5,8 @@ import { PRODUCT_NAME } from "../brand";
 import type { Economics, EconomicsReport } from "../types";
 import { humanize, Panel, Segmented, usd } from "../ui";
 
+const REPLAY_COST_NOTE = "This is a deterministic replay with 0 paid model calls, so $0.00 is not a live cost. Live cost per run is INCONCLUSIVE (no production-key run has been recorded). Planning ESTIMATE: about $1.09 per flagship run at list prices (not measured). See README, Models and cost per run.";
+const LIVE_MODELS_NOTE = "A live run would use Claude Sonnet 5.5 for extraction, compliance and drafts, Claude Haiku 5.5 for tickets and entity leftovers, and Claude Opus 5.5 for the recommendation memo and award packet.";
 const AXIS = { stroke: "#919199", fontSize: 11 } as const;
 const tip = { contentStyle: { background: "#141414", border: "1px solid rgba(255,255,255,.14)", borderRadius: 10, color: "#ececee" }, cursor: { fill: "rgba(255,255,255,.04)" } };
 
@@ -42,6 +44,7 @@ export function EconomicsPanel({ jobId, jobEconomics }: { jobId: string; jobEcon
       </details>
       {!econ ? <p className="muted">Loading telemetry…</p> : (
         <div className="charts">
+          {(econ.cost_per_run.runs.length === 0 || econ.cost_per_run.runs.every((r) => r.total_cost_usd === 0)) && <p className="muted" role="note">{REPLAY_COST_NOTE}</p>}
           <div className="stat-row">
             <div className="stat"><span>Mean $/run</span><b className="num">{usd(econ.cost_per_run.mean_usd, 5)}</b></div>
             <div className="stat"><span>Total</span><b className="num">{usd(econ.cost_per_run.total_usd, 5)}</b></div>
@@ -51,12 +54,12 @@ export function EconomicsPanel({ jobId, jobEconomics }: { jobId: string; jobEcon
           <figure>
             <figcaption>$ per run ({PRODUCT_NAME} service LLM + specialist usage)</figcaption>
             {runs.length === 0 || runs.every((r) => r.total === 0)
-              ? <p className="empty">No priced LLM spans were recorded (deterministic run): $0.00 per run.</p>
+              ? <p className="empty">{REPLAY_COST_NOTE}</p>
               : <ResponsiveContainer width="100%" height={200}><BarChart data={runs}><CartesianGrid stroke="rgba(255,255,255,.07)" vertical={false} /><XAxis dataKey="run" {...AXIS} /><YAxis {...AXIS} tickFormatter={(v: number) => `$${v}`} /><Tooltip {...tip} /><Legend /><Bar dataKey="amberd" stackId="a" fill="#7fd1e8" name={`${PRODUCT_NAME} service LLM`} /><Bar dataKey="specialist" stackId="a" fill="#d7b46a" name="specialists" /></BarChart></ResponsiveContainer>}
           </figure>
           <figure>
             <figcaption>Tokens by model</figcaption>
-            {tokens.length === 0 ? <p className="empty">No model usage recorded.</p>
+            {tokens.length === 0 ? <p className="empty">No model usage recorded: this deterministic replay makes 0 paid model calls. {LIVE_MODELS_NOTE}</p>
               : <ResponsiveContainer width="100%" height={200}><BarChart data={tokens}><CartesianGrid stroke="rgba(255,255,255,.07)" vertical={false} /><XAxis dataKey="model" {...AXIS} /><YAxis {...AXIS} /><Tooltip {...tip} /><Legend /><Bar dataKey="input" stackId="t" fill="#7fd1e8" name="input" /><Bar dataKey="output" stackId="t" fill="#8fd19e" name="output" /><Bar dataKey="cache" stackId="t" fill="#b9b9c4" name="cache read" /></BarChart></ResponsiveContainer>}
           </figure>
           <figure className="wide">

@@ -38,7 +38,8 @@ GOAL_SPEC = {"job_type": "procure_package", "objective": "Alpha 480V main switch
 
 
 class Endpoint:
-    """Stands in for an McpEndpoint for ``_park_on_outage`` (only ``server`` and ``breaker_open`` are read)."""
+    """Stands in for an McpEndpoint for ``_park_on_outage`` and the PO draft's pre-dispatch probe (only ``server``,
+    ``breaker_open`` and ``check_health`` are read)."""
 
     def __init__(self, server: str, down_flag: Path | None = None) -> None:
         self.server, self._flag = server, down_flag
@@ -46,6 +47,9 @@ class Endpoint:
     @property
     def breaker_open(self) -> bool:
         return bool(self._flag and self._flag.exists())
+
+    async def check_health(self) -> bool:
+        return not self.breaker_open
 
 
 class SandboxErp:

@@ -9,7 +9,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO="$(pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/amber-verify.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT
+cleanup() {
+  # This exact directory was created by mktemp above. Keep cleanup narrow and non-forced.
+  if [[ -d "$TMP" && "$TMP" == "${TMPDIR:-/tmp}/amber-verify."* ]]; then
+    rm -r -- "$TMP"
+  fi
+}
+trap cleanup EXIT
 PY="${AMBER_PYTHON:-3.13}"
 
 echo "== [1/4] blueprint verifier (fresh venv, kaya-track01-blueprint/ untouched)"

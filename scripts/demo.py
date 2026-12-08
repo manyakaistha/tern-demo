@@ -113,7 +113,7 @@ AMBER_SCRIPT = [
                 "escalations are acknowledged by the demo script."},
     {"id": "rev-b", "after": ["quotes"], "tool": "submit_external_event",
      "title": "Amber forwards V-B's Revision B",
-     "message": "Meridian Power Systems (V-B) sent Revision B of its quote, which fixes the 100 kA interrupting rating.",
+     "message": "Tarnhollow Power Systems (V-B) sent Revision B of its quote, which fixes the 100 kA interrupting rating.",
      "outcome": "Only the steps that read V-B's quote re-run. The Revision A review is retired and a new award "
                 "review opens."},
     {"id": "chase", "after": [], "tool": "create_procurement_job + submit_external_event",
@@ -382,7 +382,7 @@ def start_ui(args, token: str, amberd_url: str, data: Path, cleanup: ExitStack) 
         subprocess.run([npm, "ci"], cwd=UI_DIR, check=True)
     vite = str(UI_DIR / "node_modules/vite/bin/vite.js")
     env = {**os.environ, "VITE_AMBERD_URL": amberd_url, "VITE_DEMO_URL": f"http://127.0.0.1:{args.demo_port}",
-           "VITE_AMBER_TOKEN": token}
+           "VITE_AMBER_TOKEN": token, **({"VITE_PUBLIC_DEMO": "1"} if args.public else {})}
     log = open(data / "ui.log", "ab")
     cleanup.callback(log.close)
     if args.ui == "preview":
@@ -515,7 +515,7 @@ def main() -> int:
                         demo.ui_started = True
                     say("")
                     if args.ui != "none":
-                        say(f"Mission Control: http://{args.ui_host}:{args.ui_port}")
+                        say(f"Tern web app:    http://{args.ui_host}:{args.ui_port}")
                     say(f"amberd:          {demo.amberd_url}   (REST {demo.amberd_url}/api/jobs)")
                     say(f"demo control:    http://127.0.0.1:{args.demo_port}/demo/status")
                     say(f"token:           {mask(token)}  (bearer; AMBER_TOKEN)")

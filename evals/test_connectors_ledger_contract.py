@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gate_helpers import approve_one  # noqa: E402
 
 pytestmark = pytest.mark.anyio
-VB = "rfq@meridian-power-systems.sandbox.invalid"
+VB = "rfq@tarnhollow-power-systems.sandbox.invalid"
 CIT = "cit_" + "0123456789abcdef"
 
 

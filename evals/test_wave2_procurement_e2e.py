@@ -158,13 +158,13 @@ ESCALATIONS: dict[str, list[dict]] = {}  # job -> specialist escalation tickets 
 
 
 async def ticket(c, world, job, title):
-    """Wait for the ticket titled ``title``. A specialist escalation (R-22) opens first and blocks the award, so the
-    driver acknowledges each one as ``script:`` (never a person) and records it in ``ESCALATIONS[job]``."""
+    """Wait for the ticket titled ``title``. An intervening specialist escalation (R-22) blocks the award, so the
+    driver acknowledges it as ``script:`` and records it in ``ESCALATIONS[job]``. Leave the requested ticket open."""
     while True:
         state = await until_state(
             c, job, lambda x: any(t["title"].startswith((title, ESCALATION)) for t in x["open_hitl"]), world=world)
         for t in state["open_hitl"]:
-            if t["title"].startswith(ESCALATION):
+            if t["title"].startswith(ESCALATION) and not t["title"].startswith(title):
                 ESCALATIONS.setdefault(job, []).append(t)
                 await approve(c, t)
         if hit := next((t for t in state["open_hitl"] if t["title"].startswith(title)), None):

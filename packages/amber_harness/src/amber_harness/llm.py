@@ -7,7 +7,7 @@ from typing import Any
 
 from amber_specialist_common.llm import (
     MODEL, AnthropicStructuredLLM, LlmRateLimited, LlmResult, LlmUnavailable, LlmUsage,
-    ReplayCache, ReplayCacheMiss, StructuredLLM, request_key,
+    ReplayCache, ReplayCacheMiss, StructuredLLM, model_tokens, replay_usage, request_key,
 )
 
 
@@ -29,7 +29,7 @@ class OpenAICompatibleStructuredLLM:
         key = request_key(f"{self.base_url}:{self.model}", system, messages, schema)
         hit = self.cache.get(key)
         if hit is not None:
-            return LlmResult(hit["response"], LlmUsage())
+            return LlmResult(hit["response"], replay_usage(hit, model=self.model))
         if not self.api_key:
             raise ReplayCacheMiss(f"no recorded response for request {key[:12]} and OPENAI_API_KEY is not set")
         payload = {"model": self.model, "messages": [{"role": "system", "content": system}, *messages],
@@ -37,7 +37,9 @@ class OpenAICompatibleStructuredLLM:
                        "name": "amber_response", "strict": True, "schema": schema}}}
         request = urllib.request.Request(
             self.base_url + "/chat/completions", data=json.dumps(payload).encode(),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"})
+            # Explicit User-Agent: some OpenAI-compatible hosts (Groq behind Cloudflare) answer 403 to "Python-urllib/x".
+            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
+                     "User-Agent": "amber-computer/1.0"})
 
         def call() -> dict[str, Any]:
             try:
@@ -49,24 +51,31 @@ class OpenAICompatibleStructuredLLM:
                 raise LlmUnavailable(f"OpenAI-compatible connection error: {e}", retryable=True) from e
 
         response = await asyncio.to_thread(call)
+        usage: LlmUsage | None = None
         try:
+            u = response.get("usage") or {}
+            cached = int((u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+            reasoning = int((u.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+            usage = LlmUsage(calls=1, input_tokens=max(0, int(u.get("prompt_tokens", 0)) - cached),
+                             output_tokens=int(u.get("completion_tokens", 0)), cache_read_tokens=cached,
+                             reasoning_tokens=reasoning, provider="openai", models=[self.model])
             choice = response["choices"][0]
             if choice.get("finish_reason") != "stop" or choice["message"].get("refusal"):
-                raise LlmUnavailable("model refused or returned incomplete structured output")
+                raise LlmUnavailable("model refused or returned incomplete structured output", usage=usage)
             data = json.loads(choice["message"]["content"])
             from jsonschema import validate
             from jsonschema.exceptions import ValidationError
             try:
                 validate(data, schema)
             except ValidationError as e:
-                raise LlmUnavailable(f"model output failed schema validation: {e.message}") from e
-            u = response.get("usage") or {}
-            usage = LlmUsage(calls=1, input_tokens=u.get("prompt_tokens", 0),
-                             output_tokens=u.get("completion_tokens", 0), models=[self.model])
+                raise LlmUnavailable(f"model output failed schema validation: {e.message}", usage=usage) from e
+        except LlmUnavailable:
+            raise
         except (KeyError, IndexError, TypeError, ValueError) as e:
-            raise LlmUnavailable(f"invalid OpenAI-compatible response: {e}") from e
+            raise LlmUnavailable(f"invalid OpenAI-compatible response: {e}", usage=usage) from e
         if self.record:
-            self.cache.put(key, {"key": key, "model": self.model, "response": data, "usage": usage.__dict__})
+            self.cache.put(key, {"key": key, "provider": "openai", "model": self.model,
+                                 "response": data, "usage": usage.__dict__})
         return LlmResult(data, usage)
 
 

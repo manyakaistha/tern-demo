@@ -55,9 +55,11 @@ class ToolOutcome:
 class ToolFailure(Exception):
     """Raise from a handler to return an ERROR envelope with this code."""
 
-    def __init__(self, code: str, message: str, retryable: bool = False, job_id: str | None = None):
+    def __init__(self, code: str, message: str, retryable: bool = False, job_id: str | None = None,
+                 warnings: list[dict[str, Any]] | None = None):
         super().__init__(message)
         self.code, self.message, self.retryable, self.job_id = code, message, retryable, job_id
+        self.warnings = list(warnings) if warnings else None
 
 
 ToolFn = Callable[[dict[str, Any]], Awaitable[ToolOutcome]]
@@ -161,7 +163,8 @@ def register_tool(server: MCPServer, *, server_name: str, tool: str, fn: ToolFn,
             if code == "INTERNAL":
                 log.exception("%s/%s failed", server_name, tool)
             env = build_error_envelope(server=server_name, tool=tool, tool_version=tool_version, input_obj=args,
-                                       code=code, message=msg, retryable=retryable, job_id=getattr(e, "job_id", None),
+                                       code=code, message=msg, retryable=retryable,
+                                       warnings=getattr(e, "warnings", None), job_id=getattr(e, "job_id", None),
                                        latency_ms=ms())
         return CallToolResult(content=[TextContent(type="text", text=json.dumps(env))], structured_content=env,
                               is_error=env["status"] == "ERROR")

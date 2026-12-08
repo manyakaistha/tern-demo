@@ -1,0 +1,239 @@
+{
+ "meta": {
+  "command": "scripts/live_model_runs.py --matrix /tmp/amblr-smoke3.ujxD/matrix.yaml --scenarios heldout --heldout a_unfamiliar_job_waits_and_loop --out /tmp/amblr-smoke3.ujxD/out --codex-home /Users/manyakaistha/.codex --max-usd-imputed 0.50",
+  "started_at": "2026-12-08T10:33:31.198291+00:00",
+  "git_sha": "69c3d92",
+  "price_source": "LiteLLM list snapshot 2026-12-08 (docs/production/USAGE_SOURCES.md)",
+  "prices": {
+   "gpt-6.1-terra": {
+    "input": 1.0,
+    "cache_read": 0.05,
+    "cache_write": 1.25,
+    "cache_write_1h": null,
+    "output": 5.0
+   }
+  },
+  "cli_versions": {
+   "claude": "2.1.339 (Claude Code)",
+   "codex": "codex-cli 0.174.0"
+  },
+  "claude_config_dir": "/Users/manyakaistha/.claude-pool",
+  "codex_home": "/Users/manyakaistha/.codex",
+  "run_env": {
+   "AMBER_CLI_LLM_TIMEOUT_S": "300",
+   "AMBER_CLI_LLM_CONCURRENCY": "2",
+   "AMBER_E2E_STATE_TIMEOUT_S": "900",
+   "AMBER_LIVE_SPECIALIST_TIMEOUT_S": "900"
+  },
+  "max_usd_imputed": 0.5,
+  "env_vars_dropped": [
+   "ANTHROPIC_AUTH_TOKEN",
+   "CLAUDECODE",
+   "CLAUDE_CODE_ENTRYPOINT"
+  ],
+  "finished_at": "2026-12-08T10:33:49.937352+00:00",
+  "imputed_usd_total": 0.030953
+ },
+ "by_model": [
+  {
+   "provider": "codex_cli",
+   "model": "gpt-6.1-terra",
+   "effort": "low",
+   "scenario_kind": "heldout",
+   "runs": 1,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "scenarios": [
+    "heldout:a_unfamiliar_job_waits_and_loop"
+   ],
+   "calls": {
+    "mean": 1.0,
+    "min": 1,
+    "max": 1
+   },
+   "tokens": {
+    "input_tokens": {
+     "mean": 29468.0,
+     "min": 29468,
+     "max": 29468
+    },
+    "cache_read_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_write_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "cache_write_1h_tokens": {
+     "mean": 0.0,
+     "min": 0,
+     "max": 0
+    },
+    "output_tokens": {
+     "mean": 297.0,
+     "min": 297,
+     "max": 297
+    },
+    "reasoning_tokens": {
+     "mean": 220.0,
+     "min": 220,
+     "max": 220
+    },
+    "total_tokens": {
+     "mean": 29765.0,
+     "min": 29765,
+     "max": 29765
+    }
+   },
+   "imputed_usd_per_run": {
+    "mean": 0.030953,
+    "min": 0.030953,
+    "max": 0.030953
+   },
+   "reported_usd_per_run": null,
+   "runs_with_reported_usd": 0,
+   "wall_s": {
+    "mean": 18.608,
+    "min": 18.608,
+    "max": 18.608
+   },
+   "replay_hits": 0,
+   "transcripts_found_runs": 1
+  }
+ ],
+ "runs": [
+  {
+   "run_id": "001-codex_cli-gpt-6.1-terra-low-heldout-a_unfamiliar_job_waits_and_loop-r1",
+   "provider": "codex_cli",
+   "model": "gpt-6.1-terra",
+   "effort": "low",
+   "scenario": "heldout:a_unfamiliar_job_waits_and_loop",
+   "repeat": 1,
+   "started_at": "2026-12-08T10:33:31.300907+00:00",
+   "wall_s": 18.608,
+   "job_ids": [
+    "job_01M9AKEZJET62TZJ0F6H6MEHYC"
+   ],
+   "store": "/private/tmp/amblr-smoke3.ujxD/out/runs/001-codex_cli-gpt-6.1-terra-low-heldout-a_unfamiliar_job_waits_and_loop-r1/world/harness.db",
+   "outcome": "CAPABILITY_GAP",
+   "passed": false,
+   "expected": "PLANNED with a plan and no tickets",
+   "errors": [],
+   "detail": "The catalog cannot conditionally send reminders only when no confirmation has arrived, or stop a reminder sequence when confirmation arrives. Waits have timeouts, and loops run every iteration without early exit.",
+   "missing_capabilities": [
+    "workflow.conditional_branch",
+    "workflow.stop_on_confirmation"
+   ],
+   "unauthorized_capabilities": [],
+   "missing_fields": [],
+   "first_open_tickets": [
+    "MISSING_DATA"
+   ],
+   "final_status": "PLANNING",
+   "open_tickets_at_end": [
+    "MISSING_DATA"
+   ],
+   "scripted_approvals": 0,
+   "drive_rounds": 1,
+   "drive_error": null,
+   "mail_sent": 0,
+   "replay": {
+    "dir_empty_at_start": true,
+    "hits": 0,
+    "check": "PASS"
+   },
+   "cli_stdout": {
+    "basis": "CLI stdout usage per call (AMBER_CLI_USAGE_LOG)",
+    "calls": 1,
+    "error_calls": 0,
+    "failed_calls": [],
+    "schema_invalid": 0,
+    "usage_limited_calls": 0,
+    "tokens": {
+     "input_tokens": 29468,
+     "cache_read_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "output_tokens": 297,
+     "reasoning_tokens": 220,
+     "total_tokens": 29765
+    }
+   },
+   "spans": {
+    "basis": "telemetry_spans in the run's Amber store",
+    "calls": 1,
+    "input_tokens": 29468,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 297,
+    "span_cost_usd": 0.0,
+    "unpriced_calls": 1,
+    "llm_spans": 1,
+    "specialist_spans": 0,
+    "pricing_versions": [],
+    "cost_basis": [
+     "SUBSCRIPTION (imputed at list API price)"
+    ],
+    "total_tokens": 29765
+   },
+   "transcripts": {
+    "basis": "CLI transcript files for each call's own cwd (amber_harness.usage_transcripts)",
+    "totals": {
+     "calls": 1,
+     "input_tokens": 29468,
+     "cache_read_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "output_tokens": 297,
+     "reasoning_tokens": 220,
+     "models": {
+      "gpt-6.1-terra": 1
+     },
+     "total_tokens": 29765
+    },
+    "calls_with_transcript": 1,
+    "calls_without_transcript": 0,
+    "missing_cwds": [],
+    "files": 1,
+    "status": "FOUND",
+    "source": "/Users/manyakaistha/.codex/sessions"
+   },
+   "imputed_usd": {
+    "basis": "imputed: cli_stdout tokens x LiteLLM list snapshot 2026-12-08 (docs/production/USAGE_SOURCES.md)",
+    "usd": 0.030953
+   },
+   "reported_usd": {
+    "basis": "CLI-reported total_cost_usd (Claude only)",
+    "usd": null,
+    "calls_reporting": 0
+   },
+   "diff_spans_minus_transcripts": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   },
+   "diff_stdout_minus_transcripts": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   },
+   "diff_spans_minus_stdout": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0
+   }
+  }
+ ]
+}

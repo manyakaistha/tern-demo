@@ -48,8 +48,19 @@ export interface McpConnection {
   // RemoteMCPClient health states (amber_connectors_sdk.remote_mcp); DISCONNECTED = configured but never checked.
   health: { state: "DISCONNECTED" | "CONNECTED" | "AUTH_EXPIRED" | "SYNC_ERROR" | "ERROR" | "PAUSED"; detail: string; checked_at?: number | null };
   toolsets: McpToolset[];
+  label?: string; tools?: McpTool[]; connected_by?: string; created_at?: number;
 }
-export interface McpConnectRequest { preset_id?: string; url?: string; credential?: string }
+export interface McpTool { name: string; description?: string; read_only: boolean }
+export interface ConnectorCatalogEntry {
+  preset_id: string; label: string; category: string; description: string; url: string | null; auth: "oauth" | "bearer";
+  oauth_available: boolean; credential_label: string; credential_help: string; capabilities: string[];
+}
+export interface ConnectorsResponse { catalog: ConnectorCatalogEntry[]; connections: McpConnection[] }
+export interface Autonomy {
+  unrestricted: boolean; updated_by: string | null; updated_at: number | null;
+  models: { standard: string | null; unrestricted: string | null }; provider: string | null;
+}
+export interface McpConnectRequest { preset_id?: string; url?: string; credential?: string; connected_by?: string }
 
 export interface PlanStep { node_id: string; node_type: string; status: NodeStatus; side_effecting: boolean; needs_approval: boolean }
 export interface PlanReview {

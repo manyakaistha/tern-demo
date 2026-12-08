@@ -4,6 +4,7 @@ Run: uv run --no-project --with playwright python scripts/verify_independent_ui.
 Uses system Chromium when available or Playwright's installed Chromium. It requires
 a loopback URL and an active demo-control service before any write. Does not run live providers.
 """
+import re
 import argparse
 import json
 import shutil
@@ -40,10 +41,11 @@ def main():
             request.click()
             card = page.locator('.ticket.tk-OPEN')
             expect(card.locator('.decision-offer')).to_contain_text('$1,329,000',timeout=15000)
-            expect(card.locator('.decision-offer')).to_contain_text('Cobalt Switchgear Co. Sample',timeout=15000)
-            expect(card.locator('.sample-tag')).to_have_count(1)
-            expect(card.locator('.sample-tag')).to_have_attribute('title', 'Sample supplier from the demo data set')
-            expect(card.locator('.sample-tag')).to_have_attribute('aria-description', 'Sample supplier from the demo data set')
+            expect(card.locator('.decision-offer')).to_contain_text('Cobalt Switchgear Co. Synthetic',timeout=15000)
+            # Every supplier mention carries the tag (submission rule: synthetic vendors are always labelled).
+            tag = card.locator('.decision-offer .sample-tag').first
+            expect(tag).to_have_attribute('title', re.compile(r'^Synthetic supplier from the demo data set\. All vendors'))
+            expect(tag).to_have_attribute('aria-description', re.compile(r'^Synthetic supplier from the demo data set\.'))
             expect(card.get_by_text('The only eligible supplier in the current comparison.',exact=True)).to_be_visible()
             expect(card.locator('.decision-actions')).to_contain_text('Approval creates an unissued draft. No supplier notification.')
             comparison = card.locator('.supplier-comparison')
@@ -244,12 +246,12 @@ def main():
             page.get_by_role('dialog',name='Confirm approval').get_by_role('button',name='Confirm approval',exact=True).click()
             page.wait_for_timeout(1000)
         page.get_by_role('button',name='Overview',exact=True).click()
-        expect(page.locator('.property-list')).to_contain_text('Meridian Power Systems', timeout=30000)
+        expect(page.locator('.property-list')).to_contain_text('Tarnhollow Power Systems', timeout=30000)
         expect(page.locator('.property-list')).to_contain_text('$1,318,350')
         page.screenshot(path=str(out/'revision-desktop.png'),full_page=True)
         page.get_by_role('button',name='Review decision',exact=True).click()
         current = page.locator('.tickets .ticket.tk-OPEN').filter(
-            has=page.locator('.decision-offer').filter(has_text='Meridian Power Systems')
+            has=page.locator('.decision-offer').filter(has_text='Tarnhollow Power Systems')
         )
         if args.record_motion:
             page.evaluate('''()=>{const original=window.fetch;window.fetch=async(...args)=>{const response=await original(...args);if(String(args[0]).includes('/resolve'))await new Promise(r=>setTimeout(r,2400));return response;}}''')

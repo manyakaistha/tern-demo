@@ -288,6 +288,9 @@ button.home-request:active { background: var(--well-fill); box-shadow: var(--pre
 }
 .amber-message { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-width: 0; }
 .answer-meta { display: flex; align-items: center; gap: var(--s-2); font-size: var(--type-13); }
+.connectors-used { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0 0; color: var(--teal); font-size: var(--type-12); }
+.connector-used-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: var(--radius-pill, 999px); background: var(--teal-wash); color: var(--teal-strong); }
+.connector-used-chip.failed { background: var(--danger-wash); color: var(--red); }
 .answer-summary { font-size: var(--type-17); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-card {
   display: grid;
@@ -360,6 +363,8 @@ button.home-request:active { background: var(--well-fill); box-shadow: var(--pre
 .assistant-working { display: flex; align-items: center; gap: var(--s-2); color: var(--text-2); }
 .working-dot { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--teal); }
 .chat-error { color: var(--red); font-size: var(--type-13); }
+/* The note itself ignores the pointer; its Settings link must not. */
+.chat-error a[data-testid="connect-model-link"] { pointer-events: auto; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .chat-error .btn { margin-top: var(--s-2); }
 .history-error { margin: var(--s-3) auto; }
 .history-rail {

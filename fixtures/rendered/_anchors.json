@@ -1010,15 +1010,15 @@
   },
   "email_VB_quote.eml": {
    "in_reply_to": "<amber-rfq-V-B-001@amber.invalid>",
-   "message_id": "<vb-quote-a-0001@meridian-power-systems.invalid>"
+   "message_id": "<vb-quote-a-0001@tarnhollow-power-systems.invalid>"
   },
   "email_VB_quote_redelivery.eml": {
    "in_reply_to": "<amber-rfq-V-B-001@amber.invalid>",
-   "message_id": "<vb-quote-a-0001@meridian-power-systems.invalid>"
+   "message_id": "<vb-quote-a-0001@tarnhollow-power-systems.invalid>"
   },
   "email_VB_revB.eml": {
    "in_reply_to": "<amber-clarify-V-B-001@amber.invalid>",
-   "message_id": "<vb-quote-b-0001@meridian-power-systems.invalid>"
+   "message_id": "<vb-quote-b-0001@tarnhollow-power-systems.invalid>"
   },
   "email_VC_datasheet.eml": {
    "in_reply_to": "<amber-clarify-V-C-001@amber.invalid>",

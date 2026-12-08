@@ -198,7 +198,7 @@ async def test_rev_b_reruns_exactly_the_dirty_nodes(world):
     before = await eng.job_state(job_id)
     old = next(t for t in before["open_hitl"] if t["title"] == "hitl_award")
 
-    # ---- day 13: V-B Rev B replies In-Reply-To the clarification Meridian received
+    # ---- day 13: V-B Rev B replies In-Reply-To the clarification Tarnhollow received
     res = await vendor_email(eng, job_id, "V-B", "<vb-revb@v-b.example>", kind="quote",
                              in_reply_to=sent_to(tmp, "V-B", "clarify"), artifacts=[quote("V-B", "B", "100kAIC +52600")])
     inv = res["_invalidation"]

@@ -7,9 +7,10 @@ nodes BEFORE validation; the validator and the engine only ever see the expanded
             "body": [<node>, ...]}``. One instance of ``body`` per item (``"$item"`` / ``{item}`` substituted), at most
             ``MAX_FANOUT`` (8) instances; items are quoted from the goal text or come from the grounded ``vendor_pool``.
 ``loop``    params ``{"max_iterations": n <= MAX_LOOP (5), "body": [<node>, ...]}``. Iteration i+1 starts after iteration i
-            finishes (``{iter}`` substituted). There is NO early-exit predicate: a loop runs exactly ``max_iterations``
-            times, which is why it is capped and why every effect in a body still needs its own approval (V4 runs on the
-            expanded plan, so each unrolled effect must be dominated by an approval).
+            finishes (``{iter}`` substituted). Optional ``until_event`` names an entry ``wait.event`` in the body:
+            a matching event skips the remaining body nodes, including later iterations and pending approvals.
+            Timeouts continue. Without it the loop runs exactly ``max_iterations`` times. Every effect still needs
+            its own approval (V4 runs on the expanded plan).
 
 No nesting (a body holds only plain nodes) and the expanded plan is capped by the validator's node limit.
 """
@@ -152,12 +153,28 @@ def expand_ir(ir: dict[str, Any], *, goal_text: str, goal_spec: dict[str, Any]) 
             if not isinstance(k, int) or isinstance(k, bool) or not 1 <= k <= MAX_LOOP:
                 errs.append(f"V1 {n['id']}: max_iterations must be an integer 1..{MAX_LOOP} (loops are bounded)")
                 continue
+            until = n["params"].get("until_event")
+            if until is not None:
+                wait = next((b for b in body if b["id"] == until and b["type"] == "wait.event"), None)
+                if wait is None or any(a in {b["id"] for b in body} for a in wait["after"]):
+                    errs.append(f"V8 {n['id']}: until_event must name an entry wait.event in the loop body")
+                    continue
+                # All body work must follow the wait, so no reminder can precede the event/timeout decision.
+                reached = {until}
+                for _ in body:
+                    reached |= {b["id"] for b in body if any(a in reached for a in b["after"])}
+                if reached != {b["id"] for b in body}:
+                    errs.append(f"V8 {n['id']}: every body node must follow until_event")
+                    continue
             copies = [(f"i{i}", {"iter": i}) for i in range(1, k + 1)]
             chain = True
         prev_exits: list[str] | None = None
         all_exits: list[str] = []
         for suffix, subs in copies:
             nodes, entries, ex = _instance(n, body, suffix, subs)
+            if chain and n["params"].get("until_event"):
+                for node in nodes:
+                    node["params"]["_loop_until"] = [f"{n['params']['until_event']}__{s}" for s, _ in copies]
             for e in entries:
                 entry_after[e] = list(n["after"]) if not chain or prev_exits is None else list(prev_exits)
             flat += nodes

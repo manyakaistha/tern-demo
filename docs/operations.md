@@ -12,7 +12,7 @@ Behaviour is proven by `evals/test_e4_ops_backup_restore.py` (real SQLite, real 
 
 The databases are a *pluggable list*: `--db name=relpath[:role][?]` (role `harness|connector|identity`; trailing `?` = optional,
 skipped and recorded when absent). Defaults: `harness=harness.db:harness`, `mail=mail.db`, `identity=identity.db:identity?`
-(the identity DB from #35 does not exist yet; list it when it does, no code change needed).
+(the identity DB from #35 is opt-in: amberd uses it only when `AMBER_IDENTITY_DB` is set; list it with `--db` when you run it).
 
 Manifests, audit bundles and tombstones are signed with HMAC-SHA256. Generate a key once and keep it outside the data dir and
 outside git (`python -c "import os;print(os.urandom(32).hex())" > ops.key`); pass `--key-file ops.key` or export `AMBER_OPS_KEY`.
@@ -80,7 +80,7 @@ recoverable) but no tombstone for that job.
 
 A migrations file exposes `MIGRATIONS = [Migration(version, name, up, down)]`, contiguous from 1 (`up`/`down` = list of SQL
 statements or a callable using `conn.execute` only). The applied version is `PRAGMA user_version`; no table is added.
-The shipped registry is **empty**: there is no schema change to ship yet, and the frozen `harness.sql` must never be altered.
+One migration ships, in `scripts/ops/migrations/harness.py`: v1 `ledger_status_unknown_outcome` adds `UNKNOWN_OUTCOME` to the `idempotency_ledger` status check (E5, #39). Pass that file as `--migrations` for a harness DB made before it. The current `harness.sql` already has the new status. Do not alter `harness.sql` outside a migration.
 
 ```
 python scripts/ops/migrate.py --db var/harness.db --role harness --migrations m.py                    # DRY RUN on a temp copy
@@ -127,7 +127,7 @@ After a voice question the assistant speaks its `spoken_summary`. `POST /api/ass
 
 ## Known gaps
 
-* `UNKNOWN_OUTCOME` is not a status in the frozen `harness.sql`; the tools preserve whatever unresolved ledger statuses exist
-  (today `PREPARED`) and would capture a new one automatically.
+* The backup tools preserve whatever unresolved ledger statuses exist (`PREPARED`, and `UNKNOWN_OUTCOME` after migration v1) and would
+  capture a new one automatically.
 * Backups are not encrypted; protect the backup directory with storage-level encryption and ACLs.
 * No Postgres path (`harness.sql` notes a Postgres port is untested).

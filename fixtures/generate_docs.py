@@ -804,7 +804,7 @@ def build_emails(files: dict[str, bytes]) -> dict[str, bytes]:
              "480V Main Dist Swgr MSG-2).\nThe quotation is valid for 30 days." + SIG,
         attachments=[("quote_VA_northline.pdf", files["quote_VA_northline.pdf"], "application/pdf")])
     out["email_VB_quote.eml"] = eml(
-        mid="<vb-quote-a-0001@meridian-power-systems.invalid>", frm=vaddr("V-B"), to=AMBER_ADDR, subject=f"RE: {subj}",
+        mid="<vb-quote-a-0001@tarnhollow-power-systems.invalid>", frm=vaddr("V-B"), to=AMBER_ADDR, subject=f"RE: {subj}",
         date=edate(6), in_reply_to=RFQ_MID["V-B"], boundary="==amber-fixture-boundary-VB-quote==",
         body="Thank you for the opportunity to quote. Our proposal for Item #26-04, the switchgear lineup, is fully per plans "
              "and specs.\n\nLump sum $1,241,750 as itemized in the attached pricing workbook (VB_pricing.xlsx).\n"
@@ -813,7 +813,7 @@ def build_emails(files: dict[str, bytes]) -> dict[str, bytes]:
                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")])
     # webhook retry: the SAME Message-ID re-delivered (dedupe key), extra transport headers, same attachment
     out["email_VB_quote_redelivery.eml"] = eml(
-        mid="<vb-quote-a-0001@meridian-power-systems.invalid>", frm=vaddr("V-B"), to=AMBER_ADDR, subject=f"RE: {subj}",
+        mid="<vb-quote-a-0001@tarnhollow-power-systems.invalid>", frm=vaddr("V-B"), to=AMBER_ADDR, subject=f"RE: {subj}",
         date=edate(6), in_reply_to=RFQ_MID["V-B"], boundary="==amber-fixture-boundary-VB-quote==",
         body="Thank you for the opportunity to quote. Our proposal for Item #26-04, the switchgear lineup, is fully per plans "
              "and specs.\n\nLump sum $1,241,750 as itemized in the attached pricing workbook (VB_pricing.xlsx).\n"
@@ -849,7 +849,7 @@ def build_emails(files: dict[str, bytes]) -> dict[str, bytes]:
         body="Thank you for your note. We confirm that the line-item sum of $1,182,400 is correct. The printed total of "
              "$1,128,400 on the quotation was a typographical error." + SIG)
     out["email_VB_revB.eml"] = eml(
-        mid="<vb-quote-b-0001@meridian-power-systems.invalid>", frm=vaddr("V-B"), to=AMBER_ADDR, subject=f"RE: {subj}",
+        mid="<vb-quote-b-0001@tarnhollow-power-systems.invalid>", frm=vaddr("V-B"), to=AMBER_ADDR, subject=f"RE: {subj}",
         date=edate(13), in_reply_to=CLARIFY_MID["V-B"], references=[RFQ_MID["V-B"], CLARIFY_MID["V-B"]],
         boundary="==amber-fixture-boundary-VB-revB==",
         body="As requested, please find attached our Revision B quotation with 100 kAIC frames per specification clause "

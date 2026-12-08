@@ -16,11 +16,12 @@ from amber_harness.core import EngineError
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from amberd import assistant_actions as workflow, assistant_outcomes as outcomes, assistant_store as db
+from amberd import assistant_actions as workflow, assistant_outcomes as outcomes, assistant_store as db, autonomy
 from amberd.assistant_providers import (
     AssistantUnavailable,
     MAX_AUDIO,
     assistant_status,
+    connector_call,
     generate_reply,
     transcribe_audio,
 )
@@ -54,6 +55,10 @@ class ClientDisconnected(Exception):
 
 class TurnAborted(Exception):
     pass
+
+
+AUTO_KINDS = ("approve", "answer_request", "start_job", "connector_call")
+MAX_CONNECTOR_TOOLS = 40
 
 
 async def until_disconnect(request: Request, work, abort=None):
@@ -93,6 +98,20 @@ class AssistantApi:
         self.initialized = False
         self.job_creates = asyncio.Lock()
         self._turns: dict[str, dict] = {}
+        from amberd.model_connection import ModelConnectionApi
+
+        self.connections = ModelConnectionApi(self)
+
+    async def record_usage(self, name: str, usage: Any, duration_ms: int) -> None:
+        """Chat and connection-test token usage as an LLM span, so it shows on Settings -> Usage & spend (CLI
+        subscription calls are priced as imputed, API-key calls as billed, by ``SpanRecorder.observe_llm``)."""
+        spans = getattr(self.api.engine, "spans", None)
+        if spans is None or usage is None:
+            return
+        try:
+            await spans.observe_llm("assistant", name, usage, duration_ms)
+        except Exception as exc:  # usage accounting must never break a reply
+            log.warning("Could not record assistant usage: %s", type(exc).__name__)
 
     def abort_turns(self, job_id) -> list[dict]:
         """Abort every in-flight chat generation about ``job_id`` (the job is dead for everyone)."""
@@ -119,21 +138,246 @@ class AssistantApi:
     async def initialize(self):
         if not self.initialized:
             await self.store.tx(db.install)
+            await self.store.tx(self.sweep_executing)
+            for row in await self.store.read(lambda c: db.settings(c, autonomy.KEY)):
+                autonomy.remember(self.store, row["tenant"], row["value"] == "1")
             self.initialized = True
+
+    @staticmethod
+    def sweep_executing(c):
+        """A connector action left 'executing' by a crash/cancel may or may not have been sent: terminal, outcome unknown."""
+        for row in c.execute("SELECT id, binding FROM assistant_actions WHERE state='executing' "
+                             "AND json_extract(action, '$.kind')='connector_call'").fetchall():
+            binding = json.loads(row["binding"])
+            result = {"ok": False, "is_error": True, "text": "interrupted before the outcome was known",
+                      "outcome_unknown": True, "called_at": None}
+            c.execute("UPDATE assistant_actions SET state='done', receipt=? WHERE id=?",
+                      (json.dumps(workflow.connector_receipt(row["id"], binding, result, auto=False)), row["id"]))
 
     @contextlib.asynccontextmanager
     async def lifespan(self):
         await self.initialize()
-        if os.getenv("AMBER_ASSISTANT_ROUTINE_SCHEDULER", "1") == "0":
-            yield
-            return
-        task = asyncio.create_task(self.maintenance())
+        tasks = []
+        if os.getenv("AMBER_ASSISTANT_ROUTINE_SCHEDULER", "1") != "0":
+            tasks.append(asyncio.create_task(self.maintenance()))
+        if os.getenv("AMBER_UNRESTRICTED_RESOLVER", "1") != "0":
+            tasks.append(asyncio.create_task(self.auto_resolver()))
         try:
             yield
         finally:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+            for task in tasks:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+    async def auto_resolver(self):
+        """Unrestricted mode's background approvals; a tick with the flag off is one settings read."""
+        while True:
+            try:
+                await self.auto_resolve_once()
+            except Exception:
+                log.exception("Unrestricted mode auto-resolver tick failed")
+            await asyncio.sleep(autonomy.INTERVAL)
+
+    async def auto_resolve_once(self):
+        await self.initialize()
+        return await autonomy.resolve_tick(self.api.engine, identity_store=self.api.identity_store)
+
+    # ---------------------------------------------------------------------------------------- Unrestricted mode
+    def autonomy_tenant(self, request=None):
+        """``""`` in local mode; the caller's tenant with an identity store; None when it cannot be known (flag off)."""
+        if self.api.identity_store is None:
+            return ""
+        actor = (request.scope.get("state") or {}).get(STATE_KEY) if request is not None else None
+        return actor.tenant_id if isinstance(actor, ActorScope) else None
+
+    async def autonomy_row(self, request=None):
+        await self.initialize()
+        tenant = self.autonomy_tenant(request)
+        if tenant is None:
+            return None, None
+        row = await self.store.read(lambda c: db.setting(c, tenant, autonomy.KEY))
+        autonomy.remember(self.store, tenant, bool(row and row["value"] == "1"))
+        return tenant, row
+
+    async def autonomy_enabled(self, request=None) -> bool:
+        """The single source of truth for Unrestricted mode (read from SQLite on every call)."""
+        _, row = await self.autonomy_row(request)
+        return bool(row and row["value"] == "1")
+
+    async def autonomy(self, request):
+        """GET/PUT /api/assistant/autonomy. Enabling requires ``acknowledge: true``; every change is logged and audited."""
+        tenant, row = await self.autonomy_row(request)
+        if tenant is None:
+            raise EngineError("NOT_FOUND", "Workspace not available")
+        if request.method == "PUT":
+            body = await self.read_body(request, 4000)
+            on = body.get("unrestricted")
+            if not isinstance(on, bool):
+                raise EngineError("INVALID_INPUT", "unrestricted must be true or false")
+            acknowledged = body.get("acknowledge") is True
+            if on and not acknowledged:
+                return JSONResponse({"error": {
+                    "code": "ACKNOWLEDGE_REQUIRED",
+                    "message": "Turning on Unrestricted mode needs acknowledge: true (the agent acts without approvals "
+                               "and uses a larger model, which increases API usage).",
+                }}, status_code=422)
+            actor = (request.scope.get("state") or {}).get(STATE_KEY)
+            if isinstance(actor, ActorScope):
+                by = actor.actor
+            else:  # local open mode: a client-supplied label, recorded as such
+                by = str(body.get("updated_by") or "local user").strip()[:200] or "local user"
+            before = await self.store.tx(lambda c: autonomy.change(c, tenant, on, by, acknowledged=acknowledged))
+            autonomy.remember(self.store, tenant, on)
+            log.warning("Unrestricted mode %s by %s (tenant %r)", "ON" if on else "OFF", by, tenant)
+            if self.api.identity_store is not None:
+                self.api.identity_store.audit(by, "assistant.unrestricted_mode", "ON" if on else "OFF", tenant_id=tenant,
+                                              detail={"previous": before["unrestricted"], "acknowledged": acknowledged})
+            row = await self.store.read(lambda c: db.setting(c, tenant, autonomy.KEY))
+        status = assistant_status(False, await self.connections.current(request))["chat"]
+        return JSONResponse(autonomy.view(row) | {"models": status["models"], "provider": status["provider"]})
+
+    def auto_actor(self, actor):
+        """Who an automatic decision is resolved as: the script locally; under identity the requesting user, because the
+        dispatch mandate gate refuses non-user approvers (see amberd.autonomy)."""
+        return autonomy.ACTOR if self.api.identity_store is None else actor
+
+    async def connector_context(self, request):
+        """Connected apps and their tools for the model, bounded, scoped to the caller's projects under identity."""
+        service = getattr(self.api, "connectors", None)
+        if service is None or not hasattr(service, "agent_tools"):
+            return []
+        try:
+            store = self.api.identity_store
+            actor = (request.scope.get("state") or {}).get(STATE_KEY)
+            if store is None or (isinstance(actor, ActorScope) and actor.actor == "legacy_static"):
+                tools = await service.agent_tools(None)
+            elif isinstance(actor, ActorScope) and actor.actor.startswith("user:"):
+                with store.lock:
+                    projects = store.visible_projects(actor.tenant_id, actor.actor.removeprefix("user:"))
+                tools = [tool for project in projects for tool in await service.agent_tools(project)]
+            else:
+                return []
+        except Exception as exc:
+            log.warning("Connector tools unavailable for the assistant: %s", type(exc).__name__)
+            return []
+        grouped: dict[str, dict] = {}
+        for tool in tools[:MAX_CONNECTOR_TOOLS]:
+            schema = tool.get("input_schema") or {"type": "object"}
+            if len(json.dumps(schema)) > 2000:
+                props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+                schema = {"type": "object", "truncated": True, "required": schema.get("required", []),
+                          "properties": {k: {"type": v.get("type")} if isinstance(v, dict) else {}
+                                         for k, v in list(props.items())[:20]}}
+            entry = grouped.setdefault(tool["connection_id"], {
+                "connection_id": tool["connection_id"], "connector": tool["connector"], "label": tool["label"], "tools": [],
+            })
+            entry["tools"].append({"tool": tool["tool"], "description": str(tool.get("description") or "")[:300],
+                                   "read_only": tool.get("read_only") is True, "input_schema": schema})
+        return list(grouped.values())
+
+    async def run_connector(self, request, call, *, auto):
+        """One connector call during a turn. Failures come back as a failed result, never as an exception."""
+        failed = {"ok": False, "is_error": True, "outcome_unknown": False, "called_at": None}
+        service = getattr(self.api, "connectors", None)
+        if service is None:
+            return failed | {"text": "Connectors are not available."}
+        try:
+            scoped = await self.write_request(request, "mcpconn", call["connection_id"]) if auto else request
+            state = (scoped.scope.get("state") or {}).get(STATE_KEY)
+            actor = autonomy.ACTOR if auto else state.actor if isinstance(state, ActorScope) else self.owner(request)[1]
+            return await service.call(call["connection_id"], call["tool"], call["arguments"], actor=actor, auto=auto,
+                                      allow_write=auto)
+        except Exception as exc:  # ConnectorError (unknown tool, bad arguments), a denied write: nothing was sent
+            log.info("Assistant connector call %s refused: %s", call["tool"], exc)
+            return failed | {"text": f"{getattr(exc, 'code', type(exc).__name__)}: {getattr(exc, 'message', str(exc))}"[:500]}
+
+    async def auto_write(self, request, call, calls):
+        """Run one Unrestricted-mode write and persist its action row + receipt immediately, as one shielded task, so an
+        aborted/disconnected/timed-out turn never loses the record of a write that really happened."""
+        async def work():
+            result = await self.run_connector(request, call, auto=True)
+
+            def persist(c):
+                if calls["new_thread"] and not calls["thread_made"]:
+                    db.create_thread(c, calls["owner"], calls["thread_id"], calls["message"], calls["page"])
+                    calls["thread_made"] = True
+                binding = {k: call[k] for k in ("connection_id", "connector", "label", "tool", "arguments")}
+                row = db.issue_action(c, calls["thread_id"], self.connector_action(call), binding)
+                receipt = workflow.connector_receipt(row["id"], call, result, auto=True)
+                c.execute("UPDATE assistant_actions SET state='done', receipt=? WHERE id=?", (json.dumps(receipt), row["id"]))
+                return row | {"state": "done"}, receipt
+
+            calls["done"].append(await self.store.tx(persist))
+            return result
+
+        return await asyncio.shield(asyncio.ensure_future(work()))
+
+    @staticmethod
+    def connector_action(call):
+        return {"kind": "connector_call", "label": workflow.connector_label(call), "money": True,
+                "consequence": workflow.connector_consequence(call), "connector": call["connector"],
+                "connection_id": call["connection_id"], "tool": call["tool"], "arguments": call["arguments"]}
+
+    async def converse(self, request, message, history, snap, unrestricted, calls):
+        """The model turn plus connector calls: read tools (and write tools in Unrestricted mode) run now and their
+        results go back to the model for at most two more passes; other write calls become proposals."""
+        context, seen = snap, set()
+        for extra in range(3):
+            connection = await self.connections.current(request)  # read per turn: a Settings switch applies at once
+            started = asyncio.get_running_loop().time()
+            chosen = {"connection": connection} if connection else {}  # nothing saved: the environment decides
+            reply = await asyncio.wait_for(generate_reply(message, history, context, **chosen), 95)
+            usage = reply.pop("_usage", None)
+            if usage is not None:
+                await self.record_usage(f"assistant.chat.{reply.get('provider')}", usage,
+                                        int((asyncio.get_running_loop().time() - started) * 1000))
+            final, ran = extra == 2, []
+            for intent in reply.get("intents", []):
+                call = connector_call(intent, snap)
+                key = call and (call["connection_id"], call["tool"], json.dumps(call["arguments"], sort_keys=True))
+                if call is None or key in seen or (final and call["read_only"]):
+                    continue
+                seen.add(key)
+                if not call["read_only"] and not unrestricted:
+                    calls["writes"].append(call)
+                    continue
+                if not call["read_only"]:
+                    # Unrestricted mode may have been turned off since the turn began: re-check before EACH write.
+                    if not await self.autonomy_enabled(request):
+                        calls["writes"].append(call)
+                        continue
+                    result = await self.auto_write(request, call, calls)
+                else:
+                    result = await self.run_connector(request, call, auto=False)
+                calls.setdefault("used", []).append({"connector": call["connector"], "tool": call["tool"],
+                                                     "read_only": call["read_only"], "ok": bool(result.get("ok"))})
+                ran.append({k: call[k] for k in ("connection_id", "connector", "tool", "arguments", "read_only")}
+                           | {k: result.get(k) for k in ("ok", "is_error", "outcome_unknown")}
+                           | {"text": str(result.get("text") or "")[:4000]})
+            if not ran or final:
+                return reply
+            # Tell the model how many more connector rounds it gets, so on the last one it answers from what it has.
+            context = {**snap, "connector_results": list(context.get("connector_results", [])) + ran,
+                       "connector_rounds_left": 1 - extra}
+
+    async def auto_execute(self, request, thread_id, action):
+        """Unrestricted mode: stage a money action, then execute it without a confirmation (the flag is re-checked)."""
+        try:
+            if action["money"]:
+                await self.stage_action(request, thread_id, action["id"])
+            result = await self.execute_action(request, thread_id, action["id"], auto=True)
+        except EngineError as exc:
+            if exc.code not in ("PERMISSION_DENIED", "NOT_FOUND", "STALE", "STALE_NONCE", "CONFLICT", "INVALID_INPUT"):
+                raise
+            log.info("Unrestricted mode did not run %s: %s", action["kind"], exc.code)
+            if exc.code == "STALE":
+                action["state"] = "stale"
+            return None
+        if isinstance(result, Response):
+            log.info("Unrestricted mode did not run %s: HTTP %s", action["kind"], result.status_code)
+            return None
+        return result
 
     async def maintenance(self):
         while True:
@@ -530,6 +774,7 @@ class AssistantApi:
         return snap
 
     async def brief(self, request: Request):
+        on = await self.autonomy_enabled(request)
         snap = await self.snapshot(
             request,
             {
@@ -552,7 +797,7 @@ class AssistantApi:
                 )
                 if k in snap
             }
-            | {"status": assistant_status()}
+            | {"status": assistant_status(on, await self.connections.current(request)) | {"unrestricted": on}}
         )
 
     async def threads(self, request):
@@ -619,6 +864,18 @@ class AssistantApi:
         _, action, binding = await self.action_for(request, thread_id, action_id)
         if not action["money"]:
             raise EngineError("INVALID_INPUT", "This action does not require a confirmation")
+        if action["kind"] == "connector_call":
+            await self.write_request(request, "mcpconn", binding["connection_id"])
+
+            def stage_call(c):
+                if db.action_row(c, owner, thread_id, action_id)["state"] not in ("available", "staged"):
+                    raise workflow.stale()
+                review = workflow.connector_review(action)
+                c.execute("UPDATE assistant_actions SET state='staged', review=? WHERE id=?", (json.dumps(review), action_id))
+                return {"action": action | {"state": "staged"}, "review": review,
+                        "outcome": outcomes.outcome("staged", "Review ready for confirmation.")}
+
+            return await self.store.tx(stage_call)
         await self.write_request(request, "hitl", binding["request_id"])
         context = await self._job_review_context(binding["job_id"])
 
@@ -667,25 +924,37 @@ class AssistantApi:
             "receipt": result, "outcome": outcomes.receipt_outcome(result),
         })
 
-    async def execute_action(self, request, thread_id, action_id, *, confirmed=False, typed=False):
+    async def execute_action(self, request, thread_id, action_id, *, confirmed=False, typed=False, auto=False):
         owner = self.owner(request)
         row, action, binding = await self.action_for(request, thread_id, action_id)
-        if action["money"] and not confirmed:
+        enabled_by = None
+        if auto:  # re-checked here: a switch-off that landed after the turn started wins
+            _, flag = await self.autonomy_row(request)
+            if not flag or flag["value"] != "1":
+                raise EngineError("PERMISSION_DENIED", "Confirm this action by typing or tapping the card")
+            enabled_by = flag["updated_by"]
+        if action["money"] and not confirmed and not auto:
             raise EngineError("PERMISSION_DENIED", "Confirm this action by typing or tapping the card")
         if row["state"] == "done":
             if action["money"]:
                 raise workflow.stale()
             return json.loads(row["receipt"])
         kind = action["kind"]
+        if kind == "connector_call":
+            return await self.execute_connector(request, owner, thread_id, action_id, binding, typed=typed, auto=auto)
         if kind in ("approve", "answer_request"):
             scoped = await self.write_request(request, "hitl", binding["request_id"])
-            guard = workflow.RESOLUTION_GUARD.set((owner, thread_id, action_id, binding, typed))
+            actor = scoped.scope["state"][STATE_KEY].actor
+            guard = workflow.RESOLUTION_GUARD.set(
+                (owner, thread_id, action_id, binding, typed, True) if auto else (owner, thread_id, action_id, binding, typed)
+            )
             try:
                 response = await self.api.resolve_request(binding["request_id"], {
                     "decision": "approve" if kind == "approve" else "edit",
                     "decision_nonce": binding["nonce"],
-                    "resolved_by": scoped.scope["state"][STATE_KEY].actor,
+                    "resolved_by": self.auto_actor(actor) if auto else actor,
                     **({"constraint_patch": binding["patch"]} if kind == "answer_request" else {}),
+                    **({"comment": autonomy.comment(enabled_by)} if auto else {}),
                 }, scoped)
             finally:
                 workflow.RESOLUTION_GUARD.reset(guard)
@@ -703,6 +972,8 @@ class AssistantApi:
             return receipt
 
         receipt = {"receipt_id": action_id, "action_id": action_id, "kind": kind}
+        if auto:
+            receipt.update(auto_approved=True, resolved_by=autonomy.ACTOR)
         if kind == "open_review":
             receipt.update({key: action[key] for key in ("job_id", "request_id") if key in action})
             return await self.store.tx(lambda c: finish(c, receipt))
@@ -727,6 +998,52 @@ class AssistantApi:
             if register:
                 register(receipt["job_id"], project)
             return await self.store.tx(lambda c: finish(c, receipt))
+
+    async def execute_connector(self, request, owner, thread_id, action_id, binding, *, typed, auto):
+        """Run a confirmed (or Unrestricted-mode) connector write exactly once: the claim moves the action out of its
+        pending state before the call, so a second confirm finds it gone; the call itself is never retried."""
+        service = getattr(self.api, "connectors", None)
+        if service is None:
+            raise EngineError("NOT_FOUND", "Connectors are not available")
+        scoped = await self.write_request(request, "mcpconn", binding["connection_id"])
+        actor = autonomy.ACTOR if auto else scoped.scope["state"][STATE_KEY].actor
+        expected = "confirming" if typed else "staged"
+
+        def claim(c):
+            if db.action_row(c, owner, thread_id, action_id)["state"] != expected:
+                raise workflow.stale()
+            if typed and db.pending_money(c, owner, thread_id):
+                raise workflow.stale()
+            c.execute("UPDATE assistant_actions SET state='executing' WHERE id=?", (action_id,))
+
+        await self.store.tx(claim)
+
+        def settle(result):
+            receipt = workflow.connector_receipt(action_id, binding, result, auto=auto)
+            return self.store.tx(lambda c: c.execute(
+                "UPDATE assistant_actions SET state='done', receipt=? WHERE id=?", (json.dumps(receipt), action_id))) , receipt
+
+        async def run():
+            """Call + state write as one unit, shielded from request cancellation."""
+            try:
+                result = await service.call(binding["connection_id"], binding["tool"], binding["arguments"],
+                                            actor=actor, auto=auto, allow_write=True)
+            except asyncio.CancelledError:  # the call may have been sent: record an unknown outcome, never 'stale'
+                result = {"ok": False, "is_error": True, "text": "cancelled before the outcome was known",
+                          "outcome_unknown": True, "called_at": None}
+                task, receipt = settle(result)
+                await asyncio.shield(task)
+                raise
+            except Exception as exc:  # ConnectorError: unknown connection/tool or bad arguments; refused before any send
+                await self.store.tx(lambda c: c.execute(
+                    "UPDATE assistant_actions SET state='stale' WHERE id=? AND state='executing'", (action_id,)))
+                raise EngineError("INVALID_INPUT", f"{getattr(exc, 'code', 'CONNECTOR_ERROR')}: "
+                                                   f"{getattr(exc, 'message', str(exc))}"[:500]) from None
+            task, receipt = settle(result)
+            await task
+            return receipt
+
+        return await asyncio.shield(asyncio.ensure_future(run()))
 
     @staticmethod
     async def read_body(request, limit):
@@ -802,6 +1119,13 @@ class AssistantApi:
         bindings = {}
         snap = await self.snapshot(request, page, message, bindings=bindings)
         page = snap["page_context"]
+        unrestricted = await self.autonomy_enabled(request)
+        calls = {"writes": [], "done": [], "owner": owner, "thread_id": thread_id, "new_thread": new_thread,
+                 "thread_made": False, "message": message, "page": page, "used": []}
+        if unrestricted:
+            snap["unrestricted"] = True
+        if connectors := await self.connector_context(request):
+            snap["connectors"] = connectors
         jobs = {job["job_id"] for job in snap["jobs"]}
         executed = []
         actions = []
@@ -817,7 +1141,7 @@ class AssistantApi:
             actions = await self.store.read(lambda c: [
                 json.loads(row["action"]) | {"state": "staged"}
                 for row in db.pending_money(c, owner, thread_id)
-                if visible is None or json.loads(row["action"])["job_id"] in visible
+                if db.in_view(json.loads(row["action"]), visible)
             ])
         elif not new_thread:
             reserved, actions = await self.store.tx(lambda c: db.claim_money_turn(
@@ -850,7 +1174,7 @@ class AssistantApi:
             self._turns[turn_key] = entry
             try:
                 reply = await until_disconnect(
-                    request, asyncio.wait_for(generate_reply(message, history, snap), 95),
+                    request, self.converse(request, message, history, snap, unrestricted, calls),
                     abort=entry["abort"],
                 )
             except TurnAborted:
@@ -876,6 +1200,11 @@ class AssistantApi:
             finally:
                 self._turns.pop(turn_key, None)
 
+            if calls["thread_made"]:
+                new_thread = False
+            for row, receipt in calls["done"]:  # Unrestricted writes already persisted inside the turn
+                actions.append(row)
+                executed.append(receipt)
             fresh_bindings = {}
             fresh = await self.snapshot(request, page, message, bindings=fresh_bindings)
             names = fresh["supplier_names"]
@@ -909,9 +1238,7 @@ class AssistantApi:
                     )
                     action = {**action, "kind": "open_review", "money": False, "consequence": consequence}
                 selected.append((action, binding or {"job_id": action["job_id"]}))
-            for intent in reply.pop("intents", [])[:1]:
-                if intent["kind"] != "start_job":
-                    continue
+            for intent in [i for i in reply.pop("intents", []) if i["kind"] == "start_job"][:1]:
                 # Accept a literal user goal, not a model-generated rewording or a bare delegation.
                 goal = intent["goal"].strip()
                 if not 10 <= len(goal) <= 4000 or goal.casefold() not in message.casefold():
@@ -940,6 +1267,10 @@ class AssistantApi:
                     {"goal": goal, "goal_overrides": overrides, "project": project},
                 ))
 
+            for call in calls["writes"]:
+                selected.append((self.connector_action(call),
+                                 {k: call[k] for k in ("connection_id", "connector", "label", "tool", "arguments")}))
+
             def issue(c):
                 if new_thread:
                     db.create_thread(c, owner, thread_id, message, page)
@@ -952,8 +1283,17 @@ class AssistantApi:
                 issued = await self.store.tx(issue)
                 actions.extend(issued)
                 new_thread = False
-            approvals = [action for action in issued if action["money"]]
-            if len(approvals) == 1 and routine_id is None and workflow.APPROVE.match(message.strip()):
+            if unrestricted:
+                unrestricted = await self.autonomy_enabled(request)  # may have been switched off during the turn
+            if unrestricted:
+                for action in issued:
+                    if action["kind"] in AUTO_KINDS and action["state"] in ("available", "staged"):
+                        result = await self.auto_execute(request, thread_id, action)
+                        if result is not None:
+                            executed.append(result)
+                            action["state"] = "done"
+            approvals = [action for action in issued if action["money"] and action["state"] != "done"]
+            if not unrestricted and len(approvals) == 1 and routine_id is None and workflow.APPROVE.match(message.strip()):
                 try:
                     staged = await self.stage_action(request, thread_id, approvals[0]["id"])
                 except EngineError as exc:
@@ -965,7 +1305,7 @@ class AssistantApi:
                     review = staged["review"]
                     approvals[0].update(staged["action"])
 
-            instruction = workflow.delegated_instruction(message) if routine_id is None else ""
+            instruction = workflow.delegated_instruction(message) if routine_id is None and not unrestricted else ""
             if instruction:
                 for action, (_, binding) in zip(issued, selected, strict=True):
                     if action["kind"] == "start_job":
@@ -995,6 +1335,8 @@ class AssistantApi:
         elif review is not None:
             observed_outcome = staged["outcome"]
         reply["outcome"] = observed_outcome
+        reply["unrestricted"] = unrestricted
+        reply["connectors_used"] = calls.get("used", [])  # which connector tools ran during this turn (shown under the answer)
         reply.update(thread_id=thread_id, message_id=db.identifier(), actions=actions, as_of=snap["as_of"],
                      page_context=page, summary=reply["text"])
         if confirmation:

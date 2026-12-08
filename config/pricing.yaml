@@ -1,14 +1,25 @@
-# $/MTok list prices used to compute telemetry_spans.cost_usd (versioned; recorded as pricing_version).
-# Source: blueprint section 10 / tools/estimate_cost.py (claude-api skill cache, 2026-11-03).
-# Haiku cache-read is an ASSUMPTION (0.1x input) until confirmed; cache write = 1.25x input.
-pricing_version: anthropic-2026-11-03
+# $/MTok Standard list API prices used to compute telemetry_spans.cost_usd (versioned; recorded as pricing_version).
+# Verified sources & billing rules documented in docs/production/PRICING_SOURCES.md (read 2026-12-08).
+# Default cache_write_multiplier: 1.25 (Anthropic 5m cache write = 1.25x, OpenAI GPT-5.6+ 30m cache write = 1.25x).
+# Note: config/pricing.yaml stores short-context Standard rates; see PRICING_SOURCES.md for >100K (Haiku 5.5) and >272K (GPT-6.x) tiers.
+pricing_version: vendor-2026-12-08
 cache_write_multiplier: 1.25
 models:
-  claude-opus-5-5:   {input: 4.00, output: 20.00, cache_read: 0.20}
-  claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.10}
-  claude-haiku-5-5:  {input: 0.10, output: 0.50,  cache_read: 0.01}
+  # Anthropic models — https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-08)
+  claude-fable-5-2:  {input: 8.00, output: 40.00, cache_read: 0.20, cache_write: 10.00, cache_write_1h: 16.00} # Anthropic pricing 2026-12-08 (5m write $10.00, 1h write $16.00)
+  claude-opus-5-5:   {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00, cache_write_1h: 8.00}  # Anthropic pricing 2026-12-08 (5m write $5.00, 1h write $8.00)
+  claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50, cache_write_1h: 4.00}  # Anthropic pricing 2026-12-08 (5m write $2.50, 1h write $4.00)
+  claude-haiku-5-5:  {input: 0.10, output: 0.50,  cache_read: 0.01, cache_write: 0.125, cache_write_1h: 0.20} # Anthropic pricing 2026-12-08 (<=100K; >100K: 0.50/2.50/0.05/0.625; 1h write 0.20/1.00)
+
+  # OpenAI / Codex models — https://developers.openai.com/api/docs/pricing (read 2026-12-08)
+  gpt-6.2-astra: {input: 8.00,  output: 40.00, cache_read: 0.40,  cache_write: 10.00} # OpenAI pricing 2026-12-08 (<=272K; 30m write $10.00, 12h write $20.00)
+  gpt-6.2-sol:   {input: 2.00,  output: 10.00, cache_read: 0.10,  cache_write: 2.50}  # OpenAI pricing 2026-12-08 (<=272K; 30m write $2.50, 12h write $5.00)
+  gpt-6.1-sol:   {input: 2.00,  output: 10.00, cache_read: 0.10,  cache_write: 2.50}  # OpenAI pricing 2026-12-08 (<=272K; 30m write $2.50, 12h write $5.00)
+  gpt-6.1-terra: {input: 1.00,  output: 5.00,  cache_read: 0.05,  cache_write: 1.25}  # OpenAI pricing 2026-12-08 (<=272K; 30m write $1.25, 12h write $2.50)
+  gpt-6-astra:   {input: 10.00, output: 50.00, cache_read: 1.00,  cache_write: 12.50} # OpenAI pricing 2026-12-08 (<=272K; 30m write $12.50, 12h write $25.00)
+  gpt-6-luna:    {input: 0.10,  output: 0.50,  cache_read: 0.01,  cache_write: 0.125} # OpenAI pricing 2026-12-08 (<=272K; 30m write $0.125, 12h write $0.25)
+
   # Groq test provider. ASSUMPTION: unverified list price, not used for any reported T-17 number.
   openai/gpt-oss-120b: {input: 0.15, output: 0.60, cache_read: 0.075}
   # Codex CLI default model (subscription provider codex_cli; cost is IMPUTED at these list prices, never billed).
-  # ASSUMPTION: unverified list price, a placeholder so usage is labelled rather than cost_unavailable; confirm before quoting.
-  gpt-5.4-mini: {input: 0.75, output: 4.50, cache_read: 0.075}
+  gpt-5.4-mini: {input: 0.75, output: 4.50, cache_read: 0.075} # OpenAI pricing 2026-12-08 (no cache-write charge; implicit caching only)

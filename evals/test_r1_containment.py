@@ -29,7 +29,7 @@ from gate_helpers import approve_effects, email_effect  # noqa: E402
 
 pytestmark = pytest.mark.anyio
 ROOT = Path(__file__).resolve().parents[1]
-VB = "rfq@meridian-power-systems.sandbox.invalid"  # a real ERP-directory vendor
+VB = "rfq@tarnhollow-power-systems.sandbox.invalid"  # a real ERP-directory vendor
 NOT_IN_DIRECTORY = "rfq@apex-gear-partners.sandbox.invalid"
 
 

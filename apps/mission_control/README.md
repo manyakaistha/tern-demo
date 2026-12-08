@@ -1,19 +1,32 @@
-# Amber Mission Control
+# Tern (web app)
 
-Read-mostly operator UI for amberd (Vite + React + TypeScript, `@xyflow/react`, `pdfjs-dist`, Recharts). It shows a
-live job DAG, a citation viewer that opens the cited PDF page with the bbox highlighted, the HITL inbox, economics,
-the side-effect ledger and event timeline, and (when a demo-control service is up) demo controls.
+Tern is the web app for amberd (Vite + React + TypeScript, `@xyflow/react`, `pdfjs-dist`, Recharts). It was called
+Mission Control; the folder is still `apps/mission_control` and the package name is still `amber-mission-control`.
+The product name lives in one place, `src/brand.ts`.
+
+Pages (top navigation):
+
+| Page | What it does |
+|---|---|
+| Ask Tern | Chat and voice. Ask for a brief or about a job, stage and run actions, and approve or reject. Voice input is transcribed on the server. Replies can be spoken (talkback). Escape or typing cuts speech at once. |
+| Inbox | Decisions waiting for a person, with the exact packet to approve. |
+| Jobs | All jobs, filtered by All, Needs attention, Completed. A job opens on Overview, Workflow (the DAG), Evidence (citation viewer and verified reports) and Decisions (approval tickets). A `···` menu adds Execution plan, Activity timeline, Action history (the side-effect ledger), Costs & usage (economics), Search evidence and Completion & export. |
+| Activity | What the agent is doing now and everything it has done. Each live job has a Stop button. |
+| Settings | Connections, Voice (talkback engine and mute) and Workspace setup. |
+
+The citation viewer opens the cited PDF page with the bbox highlighted. When a demo-control service is up, a Demo
+controls panel appears.
 
 ## Run it locally
 
-```powershell
+```bash
 # 1. a live amberd with real data (Job #1 procurement + Job #2 chase late submittals); prints its URL
 uv run --all-packages python scripts/seed_alpha.py --dir var/mission_control_seed
 #    ... prints VITE_AMBERD_URL=http://127.0.0.1:<port>
 
 # 2. the UI (second terminal)
 cd apps/mission_control
-copy .env.example .env.local        # set VITE_AMBERD_URL to the printed URL
+cp .env.example .env.local          # set VITE_AMBERD_URL to the printed URL (Windows: copy)
 npm ci
 npm run dev                         # http://localhost:5173
 ```
@@ -80,10 +93,10 @@ Figures come from `telemetry_spans`. They carry an `ESTIMATE` badge unless the l
 
 ## Operator workspace (issue #42)
 
-The header has a `Jobs` / `Workspace` switch. Jobs keeps every Round 1 view and adds `Plan`, `Timeline`, `Search evidence` and `Audit`
-tabs; Decisions now shows the exact rendered effect (recipients, subject, body, amounts, terms). Workspace holds Next actions,
-Onboarding (project, remote MCP setup, sample project), New job (composer + plan review) and Connections (health, send reconciliation,
-quarantine). Routes: `GET /api/workspace/{sources,next-actions,projects,capabilities,connections/health,reconciliation,quarantine,mcp/presets,mcp/connections}`,
+This work added the `Execution plan`, `Activity timeline`, `Search evidence` and `Completion & export` job views. Decisions shows the exact
+rendered effect (recipients, subject, body, amounts, terms). The older Workspace switch was folded into the pages above: next actions
+are in Inbox, onboarding and connections are in Settings (`?view=connections` and `?view=setup` still open those Settings sections), and
+the job composer with plan review is the new-job view. The routes behind it: `GET /api/workspace/{sources,next-actions,projects,capabilities,connections/health,reconciliation,quarantine,mcp/presets,mcp/connections}`,
 `POST /api/workspace/mcp/connections`, `POST /api/jobs`, and `GET /api/jobs/{id}/{plan-review,approval-packets,timeline,evidence/search,completion,audit-export}`.
 Not live yet and labelled in the UI: remote MCP connections (stub until #37), quarantine (fixtures until #36), accepted/delivered counts and
 provider evidence on reconciliation (#39), assignment/escalation ownership (no persistence), connection health (needs a wired specialist registry).
@@ -102,6 +115,6 @@ Verify against a running demo (captures the stills in `docs/deck/assets/screens/
 ```
 uv run --all-packages python scripts/demo.py --fresh --dir var/demo --token T --ui dev --manual-rev-b    # terminal 1
 AMBER_TOKEN=T uv run --all-packages --with "playwright==1.57.0" python scripts/capture_activity_ui.py \
-  --cancel --out docs/deck/assets/screens/activity                                                         # terminal 2, once "amberd up" prints
+  --out docs/deck/assets/screens/activity                                                                  # terminal 2, once "amberd up" prints
 ```
-(`--cancel` really cancels the demo job last; run it only on a throwaway demo. Playwright 1.57 matches the cached Chromium 1200.)
+(By default the script really stops the demo job last; add `--no-stop` to skip that, and run it without the flag only on a throwaway demo. Playwright 1.57 matches the cached Chromium 1200.)

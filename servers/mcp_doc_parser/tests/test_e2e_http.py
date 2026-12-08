@@ -128,7 +128,7 @@ async def test_all_four_tools_over_http_on_real_documents(server):
 
         e = (await call(c, "parse_email", {"artifact_id": vb_e}))["result"]
         d = (await call(c, "parse_email", {"artifact_id": vb_dup}))["result"]
-        assert e["message_id"] == d["message_id"] == "<vb-quote-a-0001@meridian-power-systems.invalid>"
+        assert e["message_id"] == d["message_id"] == "<vb-quote-a-0001@tarnhollow-power-systems.invalid>"
         assert e["in_reply_to"] == "<amber-rfq-V-B-001@amber.invalid>"
         (att,) = e["attachments"]
         assert att["artifact_id"] == vb_x and server.blobs().get(att["artifact_id"]) == (RENDERED / "VB_pricing.xlsx").read_bytes()

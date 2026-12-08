@@ -98,7 +98,7 @@ def test_email_attachments_land_in_blobstore_and_message_ids(blobs):
     svc = Service(blobs)
     aid = put(blobs, "email_VB_quote.eml")
     p = load(svc, aid, "eml").record["parsed"]
-    assert p["message_id"] == "<vb-quote-a-0001@meridian-power-systems.invalid>"
+    assert p["message_id"] == "<vb-quote-a-0001@tarnhollow-power-systems.invalid>"
     (att,) = p["attachments"]
     assert att["filename"] == "VB_pricing.xlsx" and blobs.get(att["artifact_id"]) == (RENDERED / "VB_pricing.xlsx").read_bytes()
     nested = load(svc, att["artifact_id"], "xlsx").record["parsed"]            # attachment is parseable by id

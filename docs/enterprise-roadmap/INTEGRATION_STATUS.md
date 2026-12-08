@@ -4,6 +4,8 @@ The E0–E9 implementation branches and the roadmap are included in this deliver
 
 Coordinator: [#32](https://github.com/manyakaistha/amber-computer/issues/32). Remaining server and UI integration: [#54](https://github.com/manyakaistha/amber-computer/issues/54).
 
+The [production implementation record](../production/IMPLEMENTATION.md) adds deployment, runtime identity, credential lifecycle, operational probes, service recovery, job diagnostics, and connected reliability evidence. The [production roadmap](../production/ROADMAP.md) and [customer acceptance protocol](../production/ACCEPTANCE.md) define the next qualification boundary. Historical open items below remain open unless that record provides a concrete completion check.
+
 ## Delivered code and remaining integration
 
 | Project | Delivered code | Remaining boundary |

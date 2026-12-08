@@ -1,6 +1,6 @@
 .PHONY: verify sync codegen test lint chaos serve demo
 
-# One-command demo: servers + amberd + Mission Control + scripted Alpha run (flags via ARGS, e.g. ARGS="--fresh --manual-rev-b").
+# One-command demo: servers + amberd + Tern (web app) + scripted Alpha run (flags via ARGS, e.g. ARGS="--fresh --manual-rev-b").
 demo:
 	uv run --all-packages python scripts/demo.py $(ARGS)
 

@@ -77,13 +77,13 @@ def _ddl():
     erp = sqlite3.connect(":memory:", isolation_level=None)
     erp.execute("PRAGMA foreign_keys=ON")
     erp.executescript((ROOT / "schemas/connectors.sql").read_text(encoding="utf-8"))
-    erp.execute("INSERT INTO vendors(vendor_id,legal_name,prequalified,rfq_email) VALUES ('V-B','Meridian Power Systems (SYNTHETIC)',1,'bids@meridian.example')")
+    erp.execute("INSERT INTO vendors(vendor_id,legal_name,prequalified,rfq_email) VALUES ('V-B','Tarnhollow Power Systems (SYNTHETIC)',1,'bids@tarnhollow.example')")
     erp.execute("INSERT INTO budget_lines VALUES ('26-2300-002','480V main swgr',1450000,0)")
     erp.execute("INSERT INTO equipment_items VALUES ('EQ-26-2300-002','SWG-480V-DC02','480V main switchgear','26 23 00','26-2300-002')")
     erp.execute("INSERT INTO purchase_orders(po_number,idempotency_key,vendor_id,erp_item_id,budget_code,amount_usd) VALUES ('PO-1','k1','V-B','EQ-26-2300-002','26-2300-002',1318350)")
     expect_integrity_error(erp, "INSERT INTO purchase_orders(po_number,idempotency_key,vendor_id,erp_item_id,budget_code,amount_usd) VALUES ('PO-2','k1','V-B','EQ-26-2300-002','26-2300-002',1318350)")  # no duplicate PO
-    erp.execute("INSERT INTO mail_messages(message_id,idempotency_key,thread_id,direction,from_addr,to_addrs,subject,body_text) VALUES ('<m1@a>','k1','t1','OUTBOUND','amber@gc.example','[\"bids@meridian.example\"]','RFQ','x')")
-    expect_integrity_error(erp, "INSERT INTO mail_messages(message_id,idempotency_key,thread_id,direction,from_addr,to_addrs,subject,body_text) VALUES ('<m2@a>','k1','t1','OUTBOUND','amber@gc.example','[\"bids@meridian.example\"]','RFQ','x')")  # no duplicate email
+    erp.execute("INSERT INTO mail_messages(message_id,idempotency_key,thread_id,direction,from_addr,to_addrs,subject,body_text) VALUES ('<m1@a>','k1','t1','OUTBOUND','amber@gc.example','[\"bids@tarnhollow.example\"]','RFQ','x')")
+    expect_integrity_error(erp, "INSERT INTO mail_messages(message_id,idempotency_key,thread_id,direction,from_addr,to_addrs,subject,body_text) VALUES ('<m2@a>','k1','t1','OUTBOUND','amber@gc.example','[\"bids@tarnhollow.example\"]','RFQ','x')")  # no duplicate email
     ctables = [r[0] for r in erp.execute("SELECT name FROM sqlite_master WHERE type='table'")]
     return f"harness {len(tables)} tables + connectors {len(ctables)} tables; 9 constraint violations correctly rejected; economics view = {econ}"
 

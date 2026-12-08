@@ -124,7 +124,7 @@ async def world(tmp_path: Path):
     erp.stop()
 
 
-VB = "rfq@meridian-power-systems.sandbox.invalid"
+VB = "rfq@tarnhollow-power-systems.sandbox.invalid"
 RFQ = {"to_addrs": [VB], "subject": "RFQ SWG-480V-DC02", "body_text": "SYNTHETIC RFQ"}
 PO = {"vendor_id": "V-B", "erp_item_id": "EQ-26-2300-002", "budget_code": "26-2300-002", "amount_usd": 1_294_350, "terms": {},
       "hitl_approval_id": "hitl_award_1"}

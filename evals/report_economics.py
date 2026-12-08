@@ -265,6 +265,8 @@ def run_economics(spans: dict[str, Any]) -> dict[str, Any]:
             m = by_model[model]
             m["calls"] += u["llm_calls"]
             m["input_tokens"] += u.get("input_tokens", 0)
+            m["cache_read_tokens"] += u.get("cache_read_tokens", 0)
+            m["cache_write_tokens"] += u.get("cache_write_tokens", 0)
             m["output_tokens"] += u.get("output_tokens", 0)
             m["cost_usd"] += u.get("cost_usd", 0.0)
     for m in by_model.values():
@@ -430,8 +432,7 @@ def build_report(args: argparse.Namespace, cfg: dict[str, Any], runs: list[dict[
             "mechanism": "harness copies each specialist envelope's LLM_USAGE warning into the MCP_CALL span attrs.specialist_usage "
                          "(amber_harness.outbound._call); the envelope 'telemetry' field is frozen at zero by the schema",
             "specialist_calls_seen": spec_calls, "with_usage_attr": spec_with_channel,
-            "limits": ["specialist cache_read/cache_write token counts are not in the LLM_USAGE warning (cost_usd inside it does include them)",
-                       "specialist cost is not added to jobs.spent_usd / v_job_economics / the max_usd budget guard",
+            "limits": ["specialist cost is not added to jobs.spent_usd / v_job_economics / the max_usd budget guard",
                        "the warning message is truncated at 900 characters by the specialists"]},
         "latency": {
             "verdict": latency_verdict,

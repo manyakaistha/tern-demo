@@ -58,7 +58,7 @@ async def test_replies_arrive_on_the_sim_clock_threaded_onto_the_real_rfq(tmp_pa
             bot.advance_to(4)
         bot.advance_to(6)  # V-B quote + the duplicate delivery of it
         assert bot.duplicates_sent == 1
-        assert q(tmp_path / "mail.db", "SELECT COUNT(*), MAX(webhook_attempts) FROM mail_messages WHERE from_addr LIKE '%meridian%'") == [(1, 2)]
+        assert q(tmp_path / "mail.db", "SELECT COUNT(*), MAX(webhook_attempts) FROM mail_messages WHERE from_addr LIKE '%tarnhollow%'") == [(1, 2)]
         for aid, in q(tmp_path / "mail.db", "SELECT eml_artifact_id FROM mail_inbound"):
             assert BlobStore(tmp_path / "blobs").exists(aid)
         bot.advance_to(13)

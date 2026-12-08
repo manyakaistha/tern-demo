@@ -2,6 +2,7 @@
 telemetry cost, single-owner store. Real SQLite files and a real sandbox mail.db; no mocks."""
 from __future__ import annotations
 
+import json
 import sqlite3
 import sys
 import threading
@@ -10,6 +11,7 @@ from collections import Counter
 
 import pytest
 from amber_connectors_sdk.sandbox_mail import SandboxMail
+from amber_harness import core
 from amber_harness.clock import SimClock, SystemClock
 from amber_harness.core import EngineError
 from amber_harness.engine import Engine
@@ -84,6 +86,95 @@ def assert_fold_matches(tmp, job_id):
     c = db(tmp)
     ev = list(c.execute("SELECT seq, payload FROM event_log WHERE job_id=? ORDER BY seq", (job_id,)))
     assert state_hash(fold(ev)) == state_hash(projection_snapshot(c, job_id))
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("current_rev,incoming_rev,current_date,incoming_date,mime_type,reason", [
+    ("B", "A", "2026-12-14", "2026-12-15", "application/json", "older_revision"),
+    ("B", "B", "2026-12-14", "2026-12-07", "application/json", "older_quote_date"),
+    ("B", "C", "2026-12-14", "2026-12-07", "message/rfc822", "older_quote_date"),
+    ("B", "C", "2026-12-14", "2026-12-07", "application/pdf", "older_quote_date"),
+    ("10", "2", "2026-12-14", "2026-12-15", "application/json", "older_revision"),
+])
+async def test_stale_quote_source_never_invalidates_current_evidence(
+        env, current_rev, incoming_rev, current_date, incoming_date, mime_type, reason):
+    eng, _, _, tmp = env
+    job = await new_job(eng, {"nodes": [
+        {"id": "quote", "type": "artifact.read", "params": {"logical_name": "quote:V-B"}},
+        {"id": "award", "type": "hitl.approval", "params": {"title": "Award"}},
+    ], "edges": [["quote", "award"]]})
+
+    async def arrive(rev, own_date, key):
+        if mime_type == "message/rfc822":
+            day = "Mon, 14 Dec 2026" if own_date == "2026-12-14" else "Mon, 07 Dec 2026"
+            content, meta = f"Date: {day} 09:00:00 +0000\r\n\r\nQuote {rev}", {}
+        elif mime_type == "application/json":
+            content, meta = json.dumps({"quote_date": own_date, "rev": rev}), {}
+        else:
+            content, meta = f"Quote {rev} dated {own_date}", {"quote_date": own_date}
+        return await eng.submit_external_event(
+            job_id=job, event_kind="vendor_email", dedupe_key=key, payload={"vendor_id": "V-B"},
+            artifacts=[{"logical_name": "quote:V-B", "content": content, "revision": rev,
+                        "mime_type": mime_type, "meta": meta}])
+
+    await arrive(current_rev, current_date, "current")
+    await eng.run_until_quiescent()
+    [award] = (await eng.job_state(job))["open_hitl"]
+    before = starts(tmp)
+    result = await arrive(incoming_rev, incoming_date, "delayed")
+    assert result["duplicate"] is False
+    assert result["invalidated_nodes"] == result["superseded_artifacts"] == []
+    await eng.run_until_quiescent()
+    assert starts(tmp) == before
+    state = await eng.job_state(job)
+    assert state["open_hitl"] == [award]
+    assert state["status"] == "WAITING_HUMAN"
+    current = await eng.store.read(lambda c: core.latest_artifact(c, job, "quote:V-B"))
+    assert current["revision"] == current_rev
+    assert json.loads(current["meta"])["quote_date"] == current_date
+    [audit] = [json.loads(p) for (p,) in db(tmp).execute(
+        "SELECT payload FROM event_log WHERE job_id=? AND event_type='ARTIFACT_INGESTED'"
+        " AND json_extract(payload, '$.status')='STALE'", (job,))]
+    assert reason in audit["reasons"]
+    assert eng.store.blobs.get(audit["artifact_id"])
+    assert audit["current_artifact_id"] == current["row_id"]
+    assert_fold_matches(tmp, job)
+
+
+@pytest.mark.anyio
+async def test_stale_descendants_wait_for_approval_but_runnable_work_stays_active(env):
+    eng, _, _, tmp = env
+    job = await new_job(eng, {"nodes": [
+        {"id": "read", "type": "derive", "params": {"artifacts": ["budget"]}},
+        {"id": "gate", "type": "hitl.approval", "params": {"title": "Approve budget"}},
+        {"id": "child", "type": "derive"}, {"id": "grandchild", "type": "derive"},
+    ], "edges": [["read", "gate"], ["gate", "child"], ["child", "grandchild"]]})
+
+    async def approve():
+        [ticket] = (await eng.job_state(job))["open_hitl"]
+        await eng.resolve_hitl(hitl_id=ticket["hitl_id"], decision_nonce=ticket["decision_nonce"],
+                               decision="approve", resolved_by="pm")
+
+    await eng.submit_external_event(job_id=job, event_kind="document_uploaded", dedupe_key="budget:1",
+                                    payload={}, artifacts=[art("budget", "100")])
+    await eng.run_until_quiescent()
+    await approve()
+    await eng.run_until_quiescent()
+    assert (await eng.job_state(job))["status"] == "SUCCEEDED"
+    await eng.submit_external_event(job_id=job, event_kind="document_uploaded", dedupe_key="budget:2",
+                                    payload={}, artifacts=[art("budget", "110")])
+    assert await eng.store.read(lambda c: projection_snapshot(c, job)["job"]["status"]) == "RUNNING"
+    await eng.run_until_quiescent()
+    assert dict(db(tmp).execute("SELECT node_id,status FROM dag_nodes WHERE job_id=?", (job,))) == {
+        "read": "SUCCEEDED", "gate": "WAITING", "child": "STALE", "grandchild": "STALE",
+    }
+    assert (await eng.job_state(job))["status"] == "WAITING_HUMAN"
+    assert_fold_matches(tmp, job)
+    await approve()
+    assert (await eng.job_state(job))["status"] == "RUNNING"
+    await eng.run_until_quiescent()
+    assert (await eng.job_state(job))["status"] == "SUCCEEDED"
+    assert_fold_matches(tmp, job)
 
 
 # --------------------------------------------------------------------------- HITL lifecycle

@@ -29,7 +29,7 @@ from typing import Any
 
 from amber_harness.context import NodeRejected
 from amber_harness.events import DuplicateEvent, emit
-from amber_harness.telemetry import job_spend
+from amber_harness.telemetry import Pricing, job_spend
 
 log = logging.getLogger("amber.budget")
 
@@ -86,12 +86,21 @@ class CallBudget:
             await self.guard.emit_exceeded(self.job_id, exc)
         raise exc
 
+    async def pricing(self) -> Pricing | None:
+        base = self.guard.engine.pricing
+        if base is None:
+            return None
+        scope = self.scope or (self.guard.scope_of_job(self.job_id) if self.job_id else None)
+        tenant = scope[0] if scope else "default"
+        return await self.guard.engine.store.read(lambda c: base.effective(c, tenant))
+
     async def before(self, models: list[str]) -> None:
         g = self.guard
-        priced = g.engine.pricing.models if g.engine.pricing is not None else {}
-        bad = sorted(m for m in models if m not in priced)
-        if bad:
-            await self._refuse("PRICE_UNKNOWN", {"models": bad, "pricing_version": getattr(g.engine.pricing, "version", None)})
+        if models:
+            pricing = await self.pricing()
+            bad = sorted(m for m in models if pricing is None or pricing.rates(m) is None)
+            if bad:
+                await self._refuse("PRICE_UNKNOWN", {"models": bad, "pricing_version": getattr(pricing, "version", None)})
         if self.unpriced:
             await self._refuse("PRICE_UNKNOWN", {"note": "an earlier call in this request returned usage with no known price"})
         spent, cap = self.pending_usd, self.cap_usd
@@ -115,15 +124,16 @@ class CallBudget:
 
     async def after(self, usage: Any) -> None:
         """Account for a completed call. Usage with no calls (a replayed answer) costs nothing and says so."""
-        if not getattr(usage, "calls", 0) or not usage.models:
+        if (getattr(usage, "replay", False) or not getattr(usage, "calls", 0)
+                or not (usage.models or getattr(usage, "by_model", {}))):
             return
-        g, model = self.guard, usage.models[0]
+        g, model = self.guard, usage.models[0] if usage.models else "unknown"
         tokens = usage.input_tokens + usage.output_tokens + usage.cache_read_tokens + usage.cache_write_tokens
-        pricing = g.engine.pricing
+        pricing = await self.pricing()
         cost: Decimal | None = None
-        if pricing is not None and model in pricing.models:
-            cost = _usd(pricing.cost(model, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens,
-                                     cache_read_tokens=usage.cache_read_tokens, cache_write_tokens=usage.cache_write_tokens))
+        amount = pricing.usage_cost(usage, provider=getattr(usage, "provider", None)) if pricing is not None else None
+        if amount is not None:
+            cost = _usd(amount)
             self.pending_usd += cost
         else:
             self.unpriced = True  # never $0: everything after this is refused until the model is priced
@@ -227,7 +237,8 @@ class BudgetGuard:
                 "SELECT span_id, json_extract(attrs,'$.specialist_usage.cost_usd'), json_extract(attrs,'$.specialist_usage.input_tokens'),"
                 " json_extract(attrs,'$.specialist_usage.output_tokens'), json_extract(attrs,'$.specialist_usage.models')"
                 " FROM telemetry_spans WHERE trace_id=? AND node_id=? AND span_kind='MCP_CALL'"
-                " AND COALESCE(json_extract(attrs,'$.specialist_usage.llm_calls'),0)>0", (job_id, node_id)).fetchall())
+                " AND COALESCE(json_extract(attrs,'$.specialist_usage.llm_calls'),0)>0"
+                " AND COALESCE(json_extract(attrs,'$.specialist_usage.replay'),0)=0", (job_id, node_id)).fetchall())
             for span_id, cost, tin, tout, models in rows:
                 self.project.record_usage_once(span_id, *scope, model=f"specialist{models or ''}", tokens=int(tin or 0) + int(tout or 0),
                                                usd=_usd(cost) if cost is not None else Decimal(0))

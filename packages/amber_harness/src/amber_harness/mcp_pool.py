@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
 import time
-from contextlib import nullcontext
+from contextlib import AsyncExitStack, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -38,6 +40,7 @@ class McpEndpoint:
     max_concurrency: int = 4
     failure_threshold: int = 3
     breaker_seconds: float = 30.0
+    bearer_token_env: str | None = field(default=None, repr=False)
     _owner: asyncio.Task | None = field(default=None, init=False, repr=False)
     _ready: asyncio.Future | None = field(default=None, init=False, repr=False)
     _failures: int = field(default=0, init=False)
@@ -49,6 +52,8 @@ class McpEndpoint:
         if min(self.timeout_s, self.max_concurrency, self.failure_threshold, self.breaker_seconds) <= 0:
             raise ValueError("MCP pool limits must be positive")
         self._gate = asyncio.Semaphore(self.max_concurrency)
+        if self.bearer_token_env is not None and not re.fullmatch(r"[A-Z][A-Z0-9_]*", self.bearer_token_env):
+            raise ValueError("MCP bearer_token_env must name an environment variable")
 
     @property
     def pinned(self) -> bool:
@@ -67,7 +72,20 @@ class McpEndpoint:
     async def _own_session(self, ready: asyncio.Future[tuple[Client, dict[str, str]]]) -> None:
         """Enter and exit the client's AnyIO scopes in this one task."""
         try:
-            async with Client(self.url, read_timeout_seconds=self.timeout_s) as client:
+            async with AsyncExitStack() as stack:
+                target: Any = self.url
+                if self.bearer_token_env:
+                    import httpx2
+                    from mcp.client.streamable_http import streamable_http_client
+
+                    token = os.environ.get(self.bearer_token_env, "")
+                    if not token.strip() or token != token.strip() or "\n" in token or "\r" in token:
+                        raise ConnectorUnavailable(f"{self.server} credential is missing or malformed")
+                    http = await stack.enter_async_context(httpx2.AsyncClient(
+                        headers={"Authorization": f"Bearer {token}"}, timeout=self.timeout_s,
+                        follow_redirects=False, trust_env=False))
+                    target = streamable_http_client(self.url, http_client=http)
+                client = await stack.enter_async_context(Client(target, read_timeout_seconds=self.timeout_s, cache=None))
                 try:
                     hashes = await self._pin_client(client)
                 except ContractMismatch as exc:
@@ -143,6 +161,23 @@ class McpEndpoint:
     async def pin(self) -> dict[str, str]:
         _, _, hashes = await self._session()
         return hashes
+
+    async def check_health(self) -> bool:
+        """Read-only contract probe. Revalidate tools/list and close the breaker after its cooldown."""
+        try:
+            ready, client, _ = await self._session()
+        except (ConnectorUnavailable, ContractMismatch):
+            return False
+        try:
+            # tools/list works in both negotiated protocol modes; ping is legacy-only in the installed SDK.
+            await asyncio.wait_for(self._pin_client(client), min(3.0, self.timeout_s))
+        except Exception:
+            self._record_failure(ready)
+            return False
+        if self._ready is ready:
+            self._failures = 0
+            self._open_until = 0.0
+        return self.healthy
 
     async def call(self, tool: str, args: dict[str, Any], *, parent_span_id: str | None = None) -> dict[str, Any]:
         if tool not in registry()[self.server]:

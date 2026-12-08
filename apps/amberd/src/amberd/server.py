@@ -23,9 +23,8 @@ from amber_harness.core import EngineError
 from amber_harness.engine import Engine, cancel_record
 from amber_harness.events import canonical, sha256_hex
 from amber_harness.ids import hitl_id_for
-from amber_harness.llm import structured_llm_from_env
 from amber_harness.mcp_pool import ContractMismatch, McpEndpoint
-from amber_harness.planner.adaptive import adaptive_planner_enabled, plan_adaptive
+from amber_harness.planner.adaptive import adaptive_planner_opted_out, adaptive_planner_routes, plan_adaptive
 from amber_harness.planner.catalog_planner import catalog_planner_enabled, compose_plan
 from amber_harness.planner.goals import INTENT_CATALOG_NEEDS, goal_validator, parse_goal
 from amber_harness.planner.steering import steer
@@ -36,6 +35,7 @@ from mcp.server import MCPServer
 from mcp.shared.subscriptions import ResourceUpdated
 from mcp_types import ToolAnnotations
 
+from amberd.autonomy import planner_router
 from amberd.kill import USER_KILL, kill_warnings
 
 SERVER = "amber-computer"
@@ -67,7 +67,8 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
                  router: Any = "env") -> MCPServer:
     s = MCPServer(name=SERVER, version=VERSION, instructions=INSTRUCTIONS)
     if isinstance(router, str) and router == "env":  # an explicit router (or None) is for tests / embedding; default = env
-        router = structured_llm_from_env() if os.environ.get("AMBER_LLM_PROVIDERS") else None
+        # per call: the larger model while Unrestricted mode is on for the caller's tenant (budget.wrap still guards it)
+        router = planner_router(engine.store) if os.environ.get("AMBER_LLM_PROVIDERS") else None
     goal_schema = goal_validator()
 
     async def goal_spec_of(job_id: str) -> dict[str, Any]:
@@ -83,12 +84,15 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
         return jt in templates and (allow_eval_fixtures or jt not in EVAL_ONLY_JOB_TYPES)
 
     def intake_plan(gs: dict[str, Any], dry_run: bool, composed: dict[str, Any] | None = None,
-                    planner_note: dict[str, Any] | None = None) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+                    planner_note: dict[str, Any] | None = None, *, no_model: bool = False
+                    ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
         """Compile the goal, or say exactly why it cannot be compiled: one MISSING_DATA ticket per unresolved field,
         or one capability-gap ticket for a job type with no template. Never guesses a plan (R-01/R-02).
         ``composed`` is a plan the flagged catalog planner already composed AND the deterministic validator accepted
         (#27 B, ``AMBER_CATALOG_PLANNER=1``); it is used only on the no-template branch. ``planner_note`` says why the
-        planner declined, and is appended to the gap ticket. Both are None when the flag is off (the resume path too)."""
+        planner declined, and is appended to the gap ticket. Both are None when the flag is off (the resume path too).
+        ``no_model``: the adaptive planner is the default for this goal but no planner model is configured; the gap ticket
+        says so instead of failing silently."""
         if not goal_schema.is_valid(gs):
             raise EngineError("INVALID_INPUT", "Goal does not satisfy the GoalSpec contract")
         jt = gs["job_type"]
@@ -96,7 +100,7 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
         if t is None:
             if composed is not None:
                 return composed, []
-            return None, [_capability_gap_ticket(gs, planner_note)]
+            return None, [_capability_gap_ticket(gs, planner_note, no_model=no_model)]
         try:
             return compile_template(t, gs, dry_run=dry_run, side_effecting_types=engine.side_effecting_types()), []
         except TemplateError as e:
@@ -112,7 +116,8 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
                              "open field is answered. Nothing has been sent or ordered."),
                 "detail": {"job_type": t.job_type}}
 
-    def _capability_gap_ticket(gs: dict[str, Any], planner_note: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _capability_gap_ticket(gs: dict[str, Any], planner_note: dict[str, Any] | None = None, *,
+                               no_model: bool = False) -> dict[str, Any]:
         jt = gs["job_type"]
         have = {f"{srv}.{tool}" for srv, tools in registry().items() for tool in tools}
         needed = INTENT_CATALOG_NEEDS.get(jt, [])
@@ -128,6 +133,12 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
             why = "".join(f"; {e}" for e in planner_note["errors"][:3])
             ticket["question"] += f" The catalog planner produced no plan ({planner_note['outcome']}: {planner_note['detail']}{why})."
             ticket["detail"]["catalog_planner"] = planner_note
+        if no_model:  # default adaptive route, but nothing to plan with: say exactly that (never a silent failure)
+            ticket["title"] = f"Capability gap: no template and no planner model configured for job type {jt!r}"
+            ticket["question"] += (" No job template matches this goal and no planner model is configured "
+                                   "(AMBER_LLM_PROVIDERS is unset), so no plan was composed.")
+            ticket["detail"]["planner"] = {"outcome": "PLANNER_UNAVAILABLE",
+                                           "reason": "no template and no planner model configured"}
         return ticket
 
     engine.intake_planner = intake_plan
@@ -155,15 +166,19 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
                                                "through public admission")
         dry_run = bool(a.get("dry_run"))
         composed, planned, adaptive = None, None, None
+        no_template = not has_template(gs["job_type"])
+        # A goal with no template goes to the adaptive planner BY DEFAULT when a planner model is configured
+        # (AMBER_ADAPTIVE_PLANNER=0 opts out); with no model it gets a gap ticket that says so (no_model below).
+        no_model = no_template and llm is None and not adaptive_planner_opted_out() and not catalog_planner_enabled()
         try:
             if parked is not None:
                 raise parked
-            if adaptive_planner_enabled() and not has_template(gs["job_type"]):  # #54: opt-in adaptive planner (E7)
+            if no_template and adaptive_planner_routes(llm):  # E7 adaptive planner: budget-guarded router, validated plan
                 adaptive = await plan_adaptive(a["goal_text"], gs, llm, gate=engine.authority_gate(actor=actor.actor if actor else None,
                                                                                                   scope=actor),
                                                endpoints=endpoints, dry_run=dry_run,
                                                available_servers=None if endpoints is None else set(endpoints))
-            elif catalog_planner_enabled() and not has_template(gs["job_type"]):  # #27 B: flag off => this line is inert
+            elif no_template and catalog_planner_enabled():  # #27 B: explicit AMBER_CATALOG_PLANNER=1
                 planned = await compose_plan(a["goal_text"], gs, llm, dry_run=dry_run,
                                              available_servers=None if endpoints is None else set(endpoints), endpoints=endpoints)
                 composed = planned.plan
@@ -174,7 +189,8 @@ def build_server(engine: Engine, *, templates: dict[str, Template], servers_cfg:
         elif adaptive is not None:
             plan, tickets = adaptive.plan, adaptive.tickets
         else:
-            plan, tickets = intake_plan(gs, dry_run, composed, planned.note if planned is not None else None)
+            plan, tickets = intake_plan(gs, dry_run, composed, planned.note if planned is not None else None,
+                                        no_model=no_model)
         unresolved = set() if parked is not None else (
             set(gs.get("unresolved_fields", [])) | {"job_type" if tk["field"] == "capability_gap" else tk["field"] for tk in tickets})
         if unresolved:

@@ -237,6 +237,7 @@ async def gap_ticket(rig, c, goal) -> tuple[dict, dict]:
 
 
 async def test_flag_off_is_unchanged_a_capability_gap_ticket_even_when_a_recording_exists(rig, replay_env):
+    replay_env.setenv("AMBER_ADAPTIVE_PLANNER", "0")  # the adaptive default would otherwise take the untemplated goal
     rig.server = srv.build_server(rig.engine, templates=load_templates(ROOT / "config" / "templates"), servers_cfg=[], endpoints=DEAD_ERP)
     async with Client(rig.server) as c:
         t, detail = await gap_ticket(rig, c, GOAL_READ)  # GOAL_READ has a replay file; the flag is off, so it is not read
@@ -328,8 +329,14 @@ async def test_read_only_unfamiliar_job_plans_validates_runs_and_reaches_the_sin
         assert sink["verified"] is True and sink["checked"] == ["directory"] and sink["effects_committed"] == 0
         [row] = sink["summary"]
         assert row["tool"] == "mcp-erp.list_vendors" and row["status"] == "OK" and row["counts"] == {"vendors": len(direct)} and len(direct) >= 2
-        # a replay makes no model call, so (like every replayed planner call) it bills no planner span
-        assert db_rows(w.rig.db, "SELECT COUNT(*) FROM telemetry_spans WHERE name='planner.catalog'") == [(0,)]
+        # a replay makes no model call: the span is recorded as replay-only at $0 / 0 live tokens and bills nothing to the job
+        assert db_rows(
+            w.rig.db,
+            "SELECT cost_usd, input_tokens, output_tokens, json_extract(attrs,'$.provider'), "
+            "json_extract(attrs,'$.basis'), json_extract(attrs,'$.replay') "
+            "FROM telemetry_spans WHERE name='planner.catalog'",
+        ) == [(0.0, 0, 0, "replay", "replay", 1)]
+        assert db_rows(w.rig.db, "SELECT spent_usd, llm_calls FROM jobs WHERE job_id=?", job) == [(0.0, 0)]
 
 
 @pytest.mark.e2e

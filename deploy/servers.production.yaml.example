@@ -1,0 +1,16 @@
+# Copy to a root-readable, mode-600 file outside the repository and mount read-only.
+# Replace every example URL with a trusted, TLS-protected MCP endpoint that implements
+# this repository's frozen tools.schema.json contract. No credentials belong in URLs.
+# Local stateless specialists are started by deploy/runtime.py; their URLs are overwritten
+# with loopback-only endpoints. No local ERP/schedule/vendor fixture servers are started.
+servers:
+  - {server: mcp-doc-parser, kind: specialist, enabled: true, url: "http://127.0.0.1:18711/mcp"}
+  - {server: mcp-bid-leveler, kind: specialist, enabled: true, url: "http://127.0.0.1:18712/mcp"}
+  - {server: mcp-spec-compliance, kind: specialist, enabled: true, url: "http://127.0.0.1:18713/mcp"}
+  - {server: mcp-schedule-risk, kind: specialist, enabled: true, url: "http://127.0.0.1:18714/mcp"}
+  - {server: mcp-email, kind: connector, enabled: true, url: "https://email-mcp.example.org/mcp", bearer_token_env: "AMBER_MCP_EMAIL_TOKEN"}
+  - {server: mcp-erp, kind: connector, enabled: true, url: "https://erp-mcp.example.org/mcp", bearer_token_env: "AMBER_MCP_ERP_TOKEN"}
+  - {server: mcp-schedule, kind: connector, enabled: true, url: "https://schedule-mcp.example.org/mcp", bearer_token_env: "AMBER_MCP_SCHEDULE_TOKEN"}
+  - {server: mcp-vault, kind: connector, enabled: false, url: "https://vault-mcp.example.org/mcp", bearer_token_env: "AMBER_MCP_VAULT_TOKEN"}
+  - {server: mcp-vendor-intel, kind: connector, enabled: false, url: "https://vendor-mcp.example.org/mcp", bearer_token_env: "AMBER_MCP_VENDOR_INTEL_TOKEN"}
+  - {server: mcp-notify, kind: connector, enabled: false, url: "https://notify-mcp.example.org/mcp", bearer_token_env: "AMBER_MCP_NOTIFY_TOKEN"}

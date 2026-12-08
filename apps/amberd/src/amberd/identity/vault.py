@@ -50,8 +50,13 @@ class Keyring:
             raise VaultError("AMBER_VAULT_KEYS is not set; the vault has no default key")
         keys: dict[str, bytes] = {}
         for e in entries:
-            kid, _, b64 = e.strip().partition(":")
-            keys[kid] = base64.urlsafe_b64decode(b64 + "=" * (-len(b64) % 4))
+            kid, separator, b64 = e.strip().partition(":")
+            if not separator or not kid or kid in keys:
+                raise VaultError("keyring entries require unique nonempty key identifiers")
+            try:
+                keys[kid] = base64.b64decode(b64 + "=" * (-len(b64) % 4), altchars=b"-_", validate=True)
+            except (ValueError, base64.binascii.Error):
+                raise VaultError("keyring contains invalid base64") from None
         return cls(keys, entries[0].partition(":")[0].strip())
 
     @staticmethod

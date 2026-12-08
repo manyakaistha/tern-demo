@@ -28,7 +28,7 @@ Per-tool metadata (`ToolCapability`, catalog `CAPABILITY_CATALOG`; manifest via
 | `supports_reconciliation` / `reconcile_tool` | a read-only lookup tool answering "did this key already take effect?" (e.g. `send_email` -> `lookup_send`; ERP writes -> `lookup_effect`) |
 | `input_schema_sha256`, `output_schema_sha256` | hashes of the exact schemas the server advertises (contract defs from `tools.schema.json`) |
 
-Caveat: the catalog is a **declaration** made by E3 for the 11 servers in `x-tool-registry`. The existing server
+Caveat: the catalog is a **declaration** made by E3 for every tool in `x-tool-registry` (61 tools on 12 entries today: `amber-computer` plus 11 servers). The existing server
 modules do not read it. A test fails if a contract tool lacks a declaration (drift guard); it cannot prove the
 declaration matches each tool's runtime behaviour. Classification choices (for example `resolve_hitl_approval` =
 `commit`, `create_po_draft` = `draft`) are E3's judgement and should be reviewed by the owner.
@@ -90,7 +90,8 @@ amberd's `telemetry_spans` table (that table is outside E3's files).
   Dump the manifest with `contract_capability_manifest()`; the JSON Schemas themselves are the contract defs
   `contract_input_schema(server, tool)` / `contract_output_schema(server, tool)`.
 * Events: Amber's inbound event surface is the `submit_external_event` tool (idempotent by key); outbound
-  notifications are the `mcp-notify` tools. **There is no webhook delivery mechanism implemented for Kaya.**
+  notifications have a contract (`mcp-notify`: `post_ticket`, `update_ticket`, `post_summary`) but no server runs it; the
+  `servers/mcp_notifications` library posts Slack, Teams or webhook messages instead. **There is no webhook delivery mechanism implemented for Kaya.**
 * Auth Amber can present/accept today: `Authorization: Bearer <scoped service token>` (section 3).
 
 ### 6.2 Unconfirmed (assumptions and open questions)

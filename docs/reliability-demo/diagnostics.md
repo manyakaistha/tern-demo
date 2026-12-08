@@ -1,0 +1,7 @@
+# Job reliability diagnostics
+
+Diagnostics inspect the current job projection and ledger without dispatching an effect. They surface overdue open waits, open human decisions with age, failed nodes, scheduled retries, unknown external outcomes, and expired or evidence-stale active receipts for unfinished effects. Each incident identifies its source and suggests a next action; it is not an instruction to resend or approve. Unknown outcomes require reconciliation against provider evidence.
+
+Acknowledging an incident records the authenticated operator and optional comment in a separate incident sidecar. It does not resolve, hide, retry, approve or otherwise mutate the job. The same continuing incident retains its acknowledgement across restarts. A new retry, new unknown-outcome event, replaced decision or material receipt condition produces a new incident identity. Acknowledgement requests must reference a currently visible incident in the selected job; the API must obtain the actor from its verified identity layer.
+
+Wait and receipt dates use the engine clock, including an injected simulated clock. Ticket and engine event ages use wall-clock timestamps recorded in the database. `clock_basis` identifies the clock for each incident. An overdue wait signals that its wake time has passed while it remains open; it does not prove a scheduler failure. The sidecar is not part of the job database or proof ledger and must be backed up separately. It records the first acknowledgement for an incident; a repeated acknowledgement does not replace the original.

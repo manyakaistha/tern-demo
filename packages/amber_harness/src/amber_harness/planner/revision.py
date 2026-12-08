@@ -33,7 +33,7 @@ from amber_harness.graph import topo_order
 from amber_harness.planner.plan_validator import ADAPTIVE_TYPES, EFFECT_TYPES
 
 _REF_KEYS = frozenset({"directory", "reply_to", "$out", "$ref", "node"})
-_REF_LIST_KEYS = frozenset({"nodes"})
+_REF_LIST_KEYS = frozenset({"nodes", "_loop_until"})
 _FINISHED = ("CANCELLED", "SUCCEEDED")
 
 
@@ -56,12 +56,24 @@ def node_signatures(nodes: dict[str, dict[str, Any]], edges: list[tuple[str, str
     parents: dict[str, set[str]] = {i: set() for i in nodes}
     for a, b in edges:
         parents[b].add(a)
-    sig: dict[str, str] = {}
-    for i in topo_order(list(nodes), edges):
-        n = nodes[i]
-        sig[i] = sha256_hex(canonical({"t": n["type"], "p": _norm(n.get("params", {}), sig),
-                                       "after": sorted(sig[p] for p in parents[i])}))
-    return sig
+    order = topo_order(list(nodes), edges)
+
+    def signatures(guard_sigs: dict[str, str] | None) -> dict[str, str]:
+        sig: dict[str, str] = {}
+        for i in order:
+            n = nodes[i]
+            params = dict(n.get("params", {}))
+            guards = params.pop("_loop_until", None)
+            normalized = _norm(params, sig)
+            if guards is not None and guard_sigs is not None:
+                normalized["_loop_until"] = sorted(guard_sigs[g] for g in guards)
+            sig[i] = sha256_hex(canonical({"t": n["type"], "p": normalized,
+                                           "after": sorted(sig[p] for p in parents[i])}))
+        return sig
+
+    # Loop stop lists reference themselves and future iterations. Use signatures without guards for those
+    # references, then include the predicates in the final signatures. Renaming an equivalent plan stays a no-op.
+    return signatures(signatures(None))
 
 
 def packet_signatures(nodes: dict[str, dict[str, Any]], edges: list[tuple[str, str]], sig: dict[str, str]) -> dict[str, str]:

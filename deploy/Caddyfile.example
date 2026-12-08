@@ -1,0 +1,6 @@
+# Example TLS edge for a DNS name. Keep Amber's compose port loopback-bound.
+# Caddy handles HTTPS and forwards the original host/proto to the same-origin app edge.
+amber.example.org {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}

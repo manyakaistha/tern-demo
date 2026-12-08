@@ -18,19 +18,22 @@ import {
 import { Settings, SETTINGS_SECTIONS, type SettingsSection } from "./settings/Settings";
 import type { Citation, Job } from "./types";
 import type { NextAction } from "./workspaceTypes";
-import { humanize, Panel, Segmented, StatusPill, workspaceTime } from "./ui";
+import { DemoDataChip, humanize, Panel, Segmented, StatusPill, workspaceTime } from "./ui";
 import { useJob } from "./useJob";
 import { UploadEvidence } from "./panels/UploadEvidence";
 import { JobFiles } from "./panels/JobFiles";
 import { ManagerInbox } from "./panels/ManagerInbox";
 import { WorkActivity, WorkMilestones, WorkResult } from "./panels/WorkStory";
+import { UnrestrictedBadge } from "./settings/UnrestrictedMode";
 import { AgentStatus } from "./shell/AgentStatus";
 import { Icon } from "./shell/Icon";
 import { ActivityDock } from "./shell/ActivityDock";
 import { PrimaryNav } from "./shell/PrimaryNav";
 import { ActivityPage } from "./activity/ActivityPage";
+import { ReliabilityPanel } from "./panels/Reliability";
 import { Conversation } from "./conversation/Conversation";
 import { isReview } from "./conversation/assistant";
+import { StoryPanel } from "./panels/Story";
 
 type Tab =
   | "summary"
@@ -42,7 +45,8 @@ type Tab =
   | "plan"
   | "timeline"
   | "search"
-  | "audit";
+  | "audit"
+  | "story";
 type Area =
   | "chat"
   | "jobs"
@@ -53,7 +57,7 @@ type Area =
   | "new";
 const AREAS: Area[] = ["chat", "jobs", "detail", "actions", "activity", "settings", "new"];
 // Old deep links: ?view=connections and ?view=setup now open the matching Settings section.
-const LEGACY_SETTINGS: Record<string, SettingsSection> = { connections: "connections", setup: "setup" };
+const LEGACY_SETTINGS: Record<string, SettingsSection> = { connections: "connections", setup: "setup", connectors: "connectors", autonomy: "autonomy", usage: "usage", models: "models" };
 const TABS: Tab[] = [
   "summary",
   "dag",
@@ -65,6 +69,7 @@ const TABS: Tab[] = [
   "timeline",
   "search",
   "audit",
+  "story",
 ];
 function readRoute() {
   const q = new URLSearchParams(window.location.search);
@@ -74,7 +79,7 @@ function readRoute() {
   const area = (legacy ? "settings" : view) as Area;
   const requested = (legacy ?? q.get("section")) as SettingsSection;
   return {
-    section: SETTINGS_SECTIONS.includes(requested) ? requested : ("connections" as SettingsSection),
+    section: SETTINGS_SECTIONS.includes(requested) ? requested : ("connectors" as SettingsSection),
     area: AREAS.includes(area) ? area : ("chat" as Area),
     tab: TABS.includes(tab) ? tab : ("summary" as Tab),
     job: q.get("job"),
@@ -120,7 +125,7 @@ export function App() {
   visited.current.add(route.area);
   const go = useCallback(
     (
-      target: Area | "connections" | "setup",
+      target: Area | "connections" | "setup" | "connectors" | "autonomy" | "usage" | "models",
       job = route.job,
       tab: Tab = "summary",
       request: string | null = null,
@@ -341,6 +346,8 @@ export function App() {
           />
           <div className="topbar-tools">
             <div ref={setHistorySlot} className="topbar-history-slot" />
+            <DemoDataChip />
+            <UnrestrictedBadge className="topbar-unrestricted" onClick={() => go("settings", route.job, "summary", null, "autonomy")} />
             <button
               className="topbar-search"
               onClick={showPalette}
@@ -527,6 +534,7 @@ export function App() {
                       { id: "dag", label: "Workflow" },
                       { id: "citations", label: "Evidence" },
                       { id: "hitl", label: "Decisions", count: open },
+                      { id: "story", label: "Story" },
                     ]}
                     trailing={
                       <details ref={more} className="more-menu">
@@ -569,6 +577,7 @@ export function App() {
                       {job.job_type === "procure_package" && (
                         <WorkMilestones data={data} />
                       )}
+                      <ReliabilityPanel jobId={jobId!} />
                       <WorkResult
                         job={job}
                         onHistory={() => selectTab("audit")}
@@ -629,7 +638,10 @@ export function App() {
                     />
                   )}
                   {route.tab === "ledger" && (
-                    <LedgerPanel ledger={data.ledger} events={data.events} />
+                    <div className="stack">
+                      <LedgerPanel ledger={data.ledger} events={data.events} />
+                      <ReliabilityPanel jobId={jobId!} />
+                    </div>
                   )}
                   {route.tab === "economics" && (
                     <EconomicsPanel
@@ -651,6 +663,7 @@ export function App() {
                     />
                   )}
                   {route.tab === "audit" && <CompletionPanel jobId={jobId!} />}
+                  {route.tab === "story" && <StoryPanel jobId={jobId!} />}
                 </div>
               </>
             )}
@@ -838,9 +851,13 @@ export function App() {
                 ["jobs", "All jobs", "jobs", ""],
                 ["activity", "What " + PRODUCT_NAME + " is doing", "activity", ""],
                 ["new", "Create a job", "plus", ""],
-                ["connections", "Connections", "connect", "Settings"],
+                ["connectors", "Connectors", "plug", "Settings"],
+                ["autonomy", "Unrestricted mode", "bolt", "Settings"],
+                ["connections", "Service health", "connect", "Settings"],
+                ["usage", "Usage & spend", "chart", "Settings"],
+                ["models", "Model connections", "model", "Settings"],
                 ["setup", "Workspace setup", "settings", "Settings"],
-              ] as [Area | "connections" | "setup", string, string, string][]
+              ] as [Area | "connections" | "setup" | "connectors" | "autonomy" | "usage" | "models", string, string, string][]
             ).filter(([, name]) => name.toLowerCase().includes(needle));
             const matches = jobs.filter((j) => jobTitle(j).toLowerCase().includes(needle));
             return (

@@ -17,8 +17,10 @@ from amber_harness.events import (
     DONE, DuplicateEvent, canonical, emit, fold, projection_snapshot, refresh_job_status, sha256_hex, state_hash,
 )
 from amber_harness import receipts
+from amber_harness.clock import parse_iso
 from amber_harness.graph import Dag, load_dag, validate_plan
 from amber_harness.ids import hitl_id_for, wait_id_for
+from amber_harness.quote_versions import stale_reasons
 
 CHECKPOINT_EVERY = 50
 HITL_DECISIONS = {"approve": "APPROVED", "reject": "REJECTED", "edit": "EDITED"}
@@ -124,6 +126,7 @@ def promote_ready(c: sqlite3.Connection, job_id: str, dag: Dag | None = None) ->
     if job_row(c, job_id)["status"] == "CANCELLED":
         return []
     dag = dag or load_dag(c, job_id)
+    stop_confirmed_loops(c, job_id, dag)
     out = []
     for nid in dag.topo(set(dag.nodes)):
         row = c.execute("SELECT status FROM dag_nodes WHERE job_id=? AND node_id=?", (job_id, nid)).fetchone()
@@ -312,6 +315,48 @@ def fail_node(c: sqlite3.Connection, job_id: str, node_id: str, *, error: str, r
 
 
 # ------------------------------------------------------------------------------------ waits
+def loop_confirmation(c: sqlite3.Connection, job_id: str, params: dict[str, Any]) -> int | None:
+    """Match the persisted event-wait specs, including reply correlation, even after a timeout. Job scoped."""
+    for nid in params.get("_loop_until", []):
+        for w in c.execute("SELECT * FROM waits WHERE job_id=? AND node_id=? AND wait_kind IN ('EVENT','QUORUM')",
+                           (job_id, nid)):
+            spec = json.loads(w["match_spec"])
+            evs = _matching_events(c, job_id, spec)
+            if evs and (w["wait_kind"] != "QUORUM" or _quorum_met(evs, w["quorum_n"] or 1, spec.get("distinct"))):
+                return evs[-1][0]
+    return None
+
+
+def stop_confirmed_loops(c: sqlite3.Connection, job_id: str, dag: Dag | None = None) -> list[str]:
+    """Durably skip undispatched loop work. Never relabel an in-flight external effect as skipped."""
+    stopped = []
+    dag = dag or load_dag(c, job_id)
+    for nid in dag.topo(set(dag.nodes)):
+        n = _node(c, job_id, nid)
+        if n["status"] not in ("PENDING", "STALE", "READY", "WAITING", "RUNNING"):
+            continue
+        if not (seq := loop_confirmation(c, job_id, json.loads(n["params"]))):
+            continue
+        # Keep causal ordering while a preceding external effect finishes or reconciles. Skipping all future
+        # iterations at once would let complete.check run before that effect has an observable outcome.
+        if any(_node(c, job_id, p)["status"] not in DONE for p in dag.parents[nid]):
+            continue
+        # A prepared effect may already have left the process; preserve reconciliation and its actual outcome.
+        if n["side_effecting"] and c.execute("SELECT 1 FROM idempotency_ledger WHERE job_id=? AND node_id=?",
+                                             (job_id, n["node_id"])).fetchone():
+            continue
+        supersede_node_tickets(c, job_id, n["node_id"], seq)
+        proj = [{"t": "node", "id": n["node_id"], "status": "SKIPPED"}]
+        for w in c.execute("SELECT wait_id FROM waits WHERE job_id=? AND node_id=? AND status='OPEN'",
+                           (job_id, n["node_id"])):
+            proj.append({"t": "wait", "id": w[0], "status": "CANCELLED"})
+        emit(c, job_id, "NODE_INVALIDATED", node_id=n["node_id"],
+             payload={"node_status": "SKIPPED", "prev_status": n["status"], "reason": "loop_event_received"},
+             proj=proj, causation_seq=seq)
+        stopped.append(n["node_id"])
+    return stopped
+
+
 def _flat(event_payload: dict[str, Any]) -> dict[str, Any]:
     return {"event_kind": event_payload.get("event_kind"), **(event_payload.get("payload") or {})}
 
@@ -373,9 +418,17 @@ def suspend_on_wait(c: sqlite3.Connection, job_id: str, node_id: str, *, wait_id
               (job_id, node_id))
     proj: list[dict[str, Any]] = []
     if hitl is not None and not c.execute("SELECT 1 FROM hitl_requests WHERE hitl_id=?", (hitl["id"],)).fetchone():
+        if (d := hitl.get("delegates")) is not None and not _expire_for_delegation(c, job_id, node_id, d):
+            # The primary ticket was decided before its deadline closed: no delegate. Re-run to read that decision.
+            emit(c, job_id, "NODE_WOKEN", node_id=node_id, payload={"wait_id": wait_id, "reason": "primary_decided"},
+                 proj=[{"t": "node", "id": node_id, "status": "READY"}])
+            refresh_job_status(c, job_id)
+            return "READY"
         emit(c, job_id, "HITL_OPENED", node_id=node_id,
              payload={"hitl_id": hitl["id"], "trigger_type": hitl["trigger_type"], "severity": hitl["severity"],
-                      "title": hitl["title"]},
+                      "title": hitl["title"], **({"expires_at": hitl["expires_at"]} if hitl.get("expires_at") else {}),
+                      **({"delegated_from": hitl["delegates"]["hitl_id"], "assigned_to": hitl["delegates"]["to"]}
+                         if hitl.get("delegates") else {})},
              proj=[{"t": "hitl", "status": "OPEN", **hitl}])
     existing = c.execute("SELECT status FROM waits WHERE wait_id=?", (wait_id,)).fetchone()
     evs = _matching_events(c, job_id, spec)
@@ -395,6 +448,24 @@ def suspend_on_wait(c: sqlite3.Connection, job_id: str, node_id: str, *, wait_id
     refresh_job_status(c, job_id)
     maybe_checkpoint(c, job_id, force=True)
     return "WAITING"
+
+
+DELEGATION_ACTOR = "system:approval-delegation"
+
+
+def _expire_for_delegation(c: sqlite3.Connection, job_id: str, node_id: str, d: dict[str, Any]) -> bool:
+    """Absent approver (approval_policy): mark the primary ticket EXPIRED, naming the delegate and the delegated ticket.
+    Runs in the transaction that opens the delegated ticket. False when the primary is no longer OPEN."""
+    t = c.execute("SELECT status, expires_at FROM hitl_requests WHERE hitl_id=?", (d["hitl_id"],)).fetchone()
+    if t is None or t["status"] != "OPEN":
+        return False
+    resolution = {"decision": None, "expired": True, "deadline": t["expires_at"], "delegated_to": d["to"],
+                  "delegated_ticket": d["ticket"], "resolved_by": DELEGATION_ACTOR}
+    emit(c, job_id, "HITL_RESOLVED", node_id=node_id,
+         payload={"hitl_id": d["hitl_id"], "status": "EXPIRED", "resolution": resolution},
+         proj=[{"t": "hitl", "id": d["hitl_id"], "status": "EXPIRED", "resolution": resolution,
+                "resolved_by": DELEGATION_ACTOR}], actor=DELEGATION_ACTOR)
+    return True
 
 
 def wake_matching_waits(c: sqlite3.Connection, job_id: str, seq: int) -> list[str]:
@@ -492,6 +563,24 @@ def actor_label(resolved_by: str) -> str:
     return resolved_by if resolved_by.startswith("script:") else f"human:{resolved_by}"
 
 
+def _check_delegation(t: sqlite3.Row, resolved_by: str, now: str | None) -> None:
+    """Absent-approver rules (approval_policy): a primary ticket whose decision deadline has passed, or that was
+    already delegated (EXPIRED), refuses every decision; a delegated ticket accepts only its assignee."""
+    if t["status"] == "EXPIRED":
+        r = json.loads(t["resolution"]) if t["resolution"] else {}
+        raise EngineError("CONFLICT", f"ticket {t['hitl_id']} EXPIRED: no decision by {r.get('deadline') or t['expires_at']}; "
+                                      f"it was delegated to {r.get('delegated_to')} as {r.get('delegated_ticket')}, "
+                                      "so this late decision is refused")
+    if t["status"] == "OPEN" and t["expires_at"] and now and parse_iso(now) >= parse_iso(t["expires_at"]):
+        raise EngineError("CONFLICT", f"ticket {t['hitl_id']}: the decision window closed at {t['expires_at']}; it is being "
+                                      "delegated to the backup approver, so this late decision is refused")
+    diff = json.loads(t["proposed_diff"]) if t["proposed_diff"] else None
+    assigned = (diff.get("approval_delegation") or {}).get("assigned_to") if isinstance(diff, dict) else None
+    if t["status"] == "OPEN" and assigned and resolved_by != assigned:
+        raise EngineError("CONFLICT", f"ticket {t['hitl_id']} was delegated to {assigned}; a decision by {resolved_by} "
+                                      "is refused")
+
+
 def resolve_hitl(c: sqlite3.Connection, *, hitl_id: str, decision_nonce: str, decision: str, resolved_by: str,
                  option_id: str | None = None, comment: str | None = None,
                  constraint_patch: dict[str, Any] | None = None, now: str | None = None,
@@ -502,6 +591,7 @@ def resolve_hitl(c: sqlite3.Connection, *, hitl_id: str, decision_nonce: str, de
         raise EngineError("NOT_FOUND", f"ticket {hitl_id} not found")
     if t["status"] == "SUPERSEDED" or not secrets.compare_digest(t["decision_nonce"], decision_nonce):
         raise EngineError("STALE_NONCE", f"ticket {hitl_id} is {t['status']}; the decision nonce is no longer valid")
+    _check_delegation(t, resolved_by, now)
     if t["status"] != "OPEN":
         raise EngineError("CONFLICT", f"ticket {hitl_id} already {t['status']}")
     if decision not in HITL_DECISIONS:
@@ -637,6 +727,18 @@ def ingest_artifact(c: sqlite3.Connection, *, job_id: str | None, artifact_id: s
         if c.execute("SELECT 1 FROM artifacts WHERE artifact_id=?", (row_id,)).fetchone():
             return {"artifact_id": artifact_id, "new": False, "superseded": None}
     prev = _latest_row(c, job_id, logical_name)
+    if prev and logical_name.startswith("quote:"):
+        reasons = stale_reasons(revision, meta or {}, prev["revision"], json.loads(prev["meta"]))
+        if reasons:
+            # Keep the source blob and an audit record, without adding an arrival-ordered revision or
+            # invalidating readers/approvals. The existing artifact's predecessor remains immutable.
+            if job_id is not None:
+                emit(c, job_id, "ARTIFACT_INGESTED",
+                     payload={"artifact_id": artifact_id, "logical_name": logical_name, "revision": revision,
+                              "status": "STALE", "reasons": reasons, "current_artifact_id": prev["artifact_id"],
+                              "mime_type": mime_type, "source_ref": source_ref, "meta": meta or {}},
+                     causation_seq=cause_seq)
+            return {"artifact_id": artifact_id, "new": False, "superseded": None, "stale": True}
     c.execute("INSERT INTO artifacts(artifact_id,job_id,kind,logical_name,revision,supersedes,mime_type,byte_size,uri,"
               "source_ref,meta) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
               (row_id, job_id, kind, logical_name, revision, prev["artifact_id"] if prev else None, mime_type,

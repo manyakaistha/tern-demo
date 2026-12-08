@@ -33,7 +33,14 @@ export function elapsedOf(step: Pick<Step, "status" | "duration_ms" | "started_a
 }
 
 /** Plain-text label for aria/SVG: supplier and sample markers handled like the rest of the app. */
-export const label = (text: string) => workspaceCopy(text).replace(/\s*\(SYNTHETIC\)/gi, "");
+export const label = (text: string) => workspaceCopy(text).replace(/\s*\(SYNTHETIC\)/gi, " (synthetic)");
+
+/** Visible-text variant: the name without markers plus whether a synthetic marker must be drawn after it. */
+export function labelParts(text: string): { name: string; synthetic: boolean } {
+  const full = workspaceCopy(text);
+  const synthetic = /\(SYNTHETIC\)/i.test(full);
+  return { name: full.replace(/\s*\(SYNTHETIC\)/gi, ""), synthetic };
+}
 
 export function jobStatusText(job: ActivityJob): string {
   if (job.status === "CANCELLED") return job.cancellation?.killed_by === "user" ? "Stopped by you" : "Cancelled";

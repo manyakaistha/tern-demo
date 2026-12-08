@@ -160,7 +160,7 @@ def vb_email(sc: dict[str, Any] | None = None, rev: str = "A") -> dict[str, Any]
     v = next(x for x in sc["vendors"] if x["vendor_id"] == "V-B")
     lt = v["quote"]["lead_time"] if rev == "A" else v["rev_b"]["lead_time"]
     d = Doc(f"email_VB_quote_rev{rev}", method="email_mime")
-    d.block(1, f"Subject: RE: RFQ SWG-480V-DC02 - Meridian quotation Rev {rev}", "header")
+    d.block(1, f"Subject: RE: RFQ SWG-480V-DC02 - Tarnhollow quotation Rev {rev}", "header")
     d.block(1, "Equipment: Item #26-04")
     d.block(1, "Please find our quotation attached. The offered switchgear is fully per plans and specs.")
     d.block(1, f"Delivery: {lt['raw']}")
@@ -174,9 +174,9 @@ def vb_email_parsed(sc: dict[str, Any] | None = None, rev: str = "A") -> dict[st
     for i, b in enumerate(doc["blocks"]):
         blocks.append({"block_id": f"e{i}", "char_start": off, "char_end": off + len(b["text"]), "text": b["text"]})
         off += len(b["text"]) + 1
-    return {"message_id": f"<vb-quote-rev{rev}@meridian.example.invalid>", "in_reply_to": None, "thread_id": "thr-vb-rfq",
-            "from_addr": "quotes@meridian.example.invalid", "to_addrs": ["procurement@owner.example.invalid"],
-            "subject": f"RE: RFQ SWG-480V-DC02 - Meridian quotation Rev {rev}", "date": "2026-12-07T09:00:00Z", "body_blocks": blocks,
+    return {"message_id": f"<vb-quote-rev{rev}@tarnhollow.example.invalid>", "in_reply_to": None, "thread_id": "thr-vb-rfq",
+            "from_addr": "quotes@tarnhollow.example.invalid", "to_addrs": ["procurement@owner.example.invalid"],
+            "subject": f"RE: RFQ SWG-480V-DC02 - Tarnhollow quotation Rev {rev}", "date": "2026-12-07T09:00:00Z", "body_blocks": blocks,
             "attachments": [], "referenced_but_missing_attachments": []}
 
 
@@ -196,7 +196,7 @@ def vb_pricing(sc: dict[str, Any] | None = None, rev: str = "A", shape: str = "x
     d = Doc(f"VB_pricing_rev{rev}", method="xlsx" if shape == "xlsx" else "native_text", pages=2)
     if shape == "xlsx":
         # Pricing!A6:D6 header, rows 7.., amounts in column D (numbers or "$0 - included" strings)
-        cells: dict[str, Any] = {"A1": f"Meridian Power Systems (SYNTHETIC) - Pricing Rev {rev}",
+        cells: dict[str, Any] = {"A1": f"Tarnhollow Power Systems (SYNTHETIC) - Pricing Rev {rev}",
                                  "A6": "Line", "B6": "Description", "C6": "Notes", "D6": "Amount (USD)"}
         for i, li in enumerate(items):
             r = 7 + i
@@ -223,7 +223,7 @@ def vb_pricing(sc: dict[str, Any] | None = None, rev: str = "A", shape: str = "x
             row += 1
         d.sheet("Clarifications", cl)
     else:  # Rev B arrives as a PDF: text-line shape
-        d.block(1, f"Meridian Power Systems (SYNTHETIC) - Quotation Rev {rev}", "heading")
+        d.block(1, f"Tarnhollow Power Systems (SYNTHETIC) - Quotation Rev {rev}", "heading")
         d.block(1, "Equipment: Item #26-04")
         _line_blocks(d, 1, items, shape, total)
         d.block(1, f"Lead time: {lt['raw']}")

@@ -61,7 +61,7 @@ def run_node(db: str, provider_db: str, crash_at: str | None) -> str:
     """Execute node rfq_send:V-B. crash_at in {None, 'after_prepare', 'after_send'}."""
     c = connect(db)
     prov = FakeEmailProvider(provider_db)
-    job, node, action, args = "job_01JDEMO0000000000000000000", "rfq_send:V-B", "send_rfq", {"to": "bids@meridian.example", "template": "rfq_v1"}
+    job, node, action, args = "job_01JDEMO0000000000000000000", "rfq_send:V-B", "send_rfq", {"to": "bids@tarnhollow.example", "template": "rfq_v1"}
     key = idem_key(job, node, action, args)
     row = c.execute("SELECT status, external_ref FROM idempotency_ledger WHERE idem_key=?", (key,)).fetchone()
     if row and row[0] == "COMMITTED":
@@ -113,7 +113,7 @@ def scenario(crash_at: str) -> dict:
         "first_returncode": first.returncode,          # HARD_KILL_RETURNCODE (-9 POSIX, 9 Windows)
         "second": second.stdout.strip(),
         "third": third.stdout.strip(),
-        "emails_delivered": prov.count("bids@meridian.example"),
+        "emails_delivered": prov.count("bids@tarnhollow.example"),
         "ledger_status": c.execute("SELECT status FROM idempotency_ledger").fetchall(),
         "events": [r[0] for r in c.execute("SELECT event_type FROM event_log ORDER BY seq")],
     }

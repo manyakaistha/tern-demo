@@ -23,6 +23,8 @@ RUN useradd -m -u 1000 user
 USER user
 ENV HOME=/home/user \
     UV_LINK_MODE=copy \
+    UV_HTTP_TIMEOUT=300 \
+    UV_CONCURRENT_DOWNLOADS=4 \
     UV_PYTHON_DOWNLOADS=never \
     UV_COMPILE_BYTECODE=1 \
     PATH=/home/user/app/.venv/bin:$PATH \

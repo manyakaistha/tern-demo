@@ -128,4 +128,6 @@ async def test_live_one_real_quote_extraction(provider, binary, tmp_path, monkey
         recs = [json.loads(p.read_text()) for p in (tmp_path / "replay").glob("*.json")]
         assert recs and all(r["provider"] == provider for r in recs)
         replay = (await bid.call_tool("extract_quote", args)).structured_content
-        assert replay["result"] == live["result"] and not any(w["code"] == "LLM_USAGE" for w in replay.get("warnings", []))
+        replay_usage = [w for w in replay.get("warnings", []) if w["code"] == "LLM_USAGE"]
+        assert replay["result"] == live["result"]
+        assert replay_usage and "replay=True" in replay_usage[0]["message"] and "cost_usd=0.0" in replay_usage[0]["message"]

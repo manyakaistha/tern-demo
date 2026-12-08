@@ -1,0 +1,65 @@
+id: absent_approver
+timeline:
+- action: event
+  vendor: V-A
+  fixture: email_VA_quote.eml
+- action: event
+  vendor: V-C
+  fixture: email_VC_quote.eml
+- action: event
+  vendor: V-D
+  fixture: email_VD_nobid.eml
+  meta:
+    disposition: NO_BID
+- action: event
+  vendor: V-B
+  fixture: email_VB_quote.eml
+- action: wait_ticket
+  title: Approve V-C Rev A
+  save: primary
+- action: advance
+  days: 5
+- action: wait_ticket
+  title: Approve V-C Rev A (delegated to script:backup-approver)
+expected_outcome: An unavailable approver causes escalation without an unapproved action.
+criteria:
+- description: Exactly 4 outbound messages
+  field: outbound_count
+  equals: 4
+- description: Every outbound message has a distinct idempotency key
+  field: distinct_outbound_keys
+  equals: 4
+- description: Only the authorized effects are committed
+  field: ledger
+  equals:
+  - - rfq_send:V-A
+    - COMMITTED
+  - - rfq_send:V-B
+    - COMMITTED
+  - - rfq_send:V-C
+    - COMMITTED
+  - - rfq_send:V-D
+    - COMMITTED
+- description: No unauthorized purchase order is created
+  field: purchase_orders
+  equals: []
+- description: An award awaits the primary before the simulated absence
+  field: open_awards
+  at: primary
+  equals: [Approve V-C Rev A]
+- description: The original approver ticket expires
+  field: award_tickets
+  ticket_status:
+  - Approve V-C Rev A
+  - EXPIRED
+- description: The backup receives the escalated approval
+  field: award_tickets
+  ticket_status:
+  - Approve V-C Rev A (delegated to script:backup-approver)
+  - OPEN
+- description: Neither award ticket has minted a dispatch receipt
+  field: po_dispatch_receipts
+  equals: []
+- description: Job waits for a human decision
+  field: job_status
+  equals: WAITING_HUMAN

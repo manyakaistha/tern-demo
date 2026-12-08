@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from amber_connectors_sdk.blobs import BlobStore
-from amber_connectors_sdk.tools import ToolOutcome
+from amber_connectors_sdk.tools import ToolFailure, ToolOutcome
 from amber_specialist_common import confidence as conf
 from amber_specialist_common.blobio import get_json, load_parsed_document
-from amber_specialist_common.llm import LlmUsage, Pricing
+from amber_specialist_common.llm import LlmUsage, Pricing, attach_usage_warning, usage_warning
 from amber_specialist_common.sources import SourceSet
 from amber_specialist_common.tech import NUMERIC, interpret, norm_value, param_for_label
 
@@ -184,7 +184,11 @@ async def extract_requirements_impl(args: dict[str, Any], store: BlobStore, ex: 
         cached = True
     else:
         src = SourceSet([doc], [ref])
-        result, meta, draft = await build_requirements(src, ex)
+        try:
+            result, meta, draft = await build_requirements(src, ex)
+        except ToolFailure as exc:
+            attach_usage_warning(exc, None, pricing)
+            raise
         citations, usage, cached = src.citation_objects({r["citation_id"] for r in result["requirements"]}), draft.usage, False
         cache.put(doc["artifact_id"], ex.cache_id, {"result": result, "citations": citations, "meta": meta})
     result = json.loads(json.dumps(result))
@@ -200,9 +204,7 @@ async def extract_requirements_impl(args: dict[str, Any], store: BlobStore, ex: 
         warnings.append({"code": "UNNUMBERED_REQUIREMENT_TEXT", "message": u})
     if meta["dropped"]:
         warnings.append({"code": "UNVERIFIED_REQUIREMENT_DROPPED", "message": f"{meta['dropped']} requirement(s) had no verifiable clause citation"})
-    if usage.calls:
-        t = (pricing or Pricing.default()).telemetry(usage)
-        warnings.append({"code": "LLM_USAGE", "message": ", ".join(f"{k}={v}" for k, v in t.items())[:900]})
+    warnings += usage_warning(usage, pricing)
     n = len(result["requirements"])
     confidence = conf.composite(
         extraction=conf.extraction_quality([doc]), citation_coverage=n / max(1, n + meta["dropped"]), arithmetic=1.0,

@@ -1,0 +1,430 @@
+/* Usage page: model spend and tokens. Uses the workspace tokens from styles.css. */
+.usage-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+/* Grid children must shrink so wide tables scroll within their own panel. */
+.usage-page > * {
+  min-width: 0;
+}
+.usage-heading {
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.usage-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.usage-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--bg-recess);
+}
+.usage-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.usage-seg button.on {
+  background: var(--bg-surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px #1f232814, 0 0 0 1px var(--edge-soft);
+}
+.usage-seg button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.usage-spin {
+  animation: usage-spin 0.9s linear infinite;
+}
+@keyframes usage-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-spin {
+    animation: none;
+  }
+}
+.usage-kicker {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.usage-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+}
+.usage-headline b {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.usage-basis {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.usage-warn {
+  color: var(--amber);
+}
+.usage-chart {
+  margin: 0;
+  min-width: 0;
+}
+.usage-tip {
+  background: var(--bg-surface);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  box-shadow: 0 6px 18px #1f232814;
+  display: grid;
+  gap: 4px;
+  min-width: 170px;
+}
+.usage-tip > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.usage-tip span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.usage-tip-total {
+  border-top: 1px solid var(--edge-soft);
+  padding-top: 4px;
+  font-weight: 600;
+}
+.usage-tip i,
+.usage-legend i,
+.usage-segments i,
+.usage-model > i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+.usage-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.usage-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--edge-soft);
+  background: var(--bg-surface);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.usage-legend button[aria-pressed="false"] {
+  opacity: 0.45;
+}
+.usage-legend em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--text-3);
+  border: 1px solid var(--edge-soft);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.usage-legend .num {
+  color: var(--text-2);
+}
+.usage-empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 200px;
+  border: 1px dashed var(--edge);
+  border-radius: 7px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
+}
+.usage-empty strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.usage-empty span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.usage-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0 0 22px;
+}
+.usage-stat {
+  min-width: 0;
+}
+.usage-stat dt {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.usage-stat dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.usage-stat dd.usage-note {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.usage-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+}
+.usage-segments-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.usage-segments h3 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+}
+.usage-segments-head .num {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.usage-bar {
+  display: flex;
+  height: 8px;
+  gap: 2px;
+  margin: 8px 0 10px;
+}
+.usage-bar span {
+  border-radius: 2px;
+  min-width: 2px;
+}
+.usage-bar .usage-bar-empty {
+  flex: 1;
+  background: var(--edge-soft);
+}
+.usage-segments dl {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 12px;
+}
+.usage-segments dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.usage-segments dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+}
+.usage-segments dd {
+  margin: 0;
+  color: var(--text);
+}
+.usage-segments small {
+  display: inline-block;
+  min-width: 42px;
+  text-align: right;
+  color: var(--text-3);
+  margin-left: 8px;
+}
+.usage-table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+.usage-table td,
+.usage-table th,
+.usage-prices td,
+.usage-prices th {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.usage-table tbody tr:hover {
+  background: #f8f9fa;
+}
+.usage-model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.usage-model > span {
+  display: grid;
+}
+.usage-model b {
+  font-weight: 500;
+  font-size: 12px;
+}
+.usage-model small {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.usage-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #eef0f3;
+  color: #5c6066;
+  white-space: nowrap;
+}
+.usage-tag.billed {
+  background: #edf4f0;
+  color: var(--green);
+}
+.usage-tag.imputed {
+  background: #fbefe9;
+  color: #a4553a;
+}
+.usage-tag.reported {
+  background: #eef1f9;
+  color: var(--cyan);
+}
+.usage-tag.unpriced {
+  background: #faf3e4;
+  color: var(--amber);
+}
+.usage-row-unpriced td {
+  background: #fdfaf2;
+}
+.usage-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 80px;
+}
+.usage-share > span {
+  display: block;
+  height: 4px;
+  max-width: 34px;
+  border-radius: 2px;
+  background: var(--text-3);
+  opacity: 0.5;
+}
+.usage-empty-cell {
+  text-align: center !important;
+  padding: 26px 8px !important;
+  color: var(--text-3);
+}
+.usage-foot {
+  font-size: 11px;
+  margin: -6px 0 0;
+}
+/* Compact so the price editor (incl. Source and Remove) fits the Settings column at 1440px without a hidden h-scroll. */
+.usage-prices td,
+.usage-prices th {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+.usage-input {
+  min-height: 30px;
+  width: 68px;
+  padding: 4px 6px;
+  font-size: 12px;
+  text-align: right;
+}
+.usage-input.mono {
+  width: 104px;
+  text-align: left;
+}
+.usage-input:disabled {
+  background: var(--bg-recess);
+  color: var(--text-3);
+}
+.usage-invalid .usage-input[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px #b3444622;
+}
+.usage-changed td:first-child {
+  box-shadow: inset 2px 0 0 var(--focus);
+}
+.usage-invalid td:first-child {
+  box-shadow: inset 2px 0 0 var(--red);
+}
+.usage-removed td {
+  opacity: 0.55;
+}
+.usage-removed .mono {
+  text-decoration: line-through;
+}
+.usage-prices th small {
+  font-weight: 400;
+  color: var(--text-3);
+}
+.usage-err {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--red);
+  white-space: normal;
+}
+.usage-savebar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge-soft);
+}
+.usage-savebar > span:first-child {
+  margin-right: auto;
+  font-size: 12px;
+}
+.usage-dirty {
+  color: var(--amber);
+  font-weight: 500;
+}
+@media (max-width: 860px) {
+  .usage-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .usage-types {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The desktop activity popover occupies the left edge of the settings scrollport. */
+@media (min-width: 751px) {
+  .area-settings:has(.activity-dock.is-open) .workspace-content {
+    padding-left: max(var(--page-inset), calc(var(--float-inset) + 360px + var(--s-4)));
+  }
+}

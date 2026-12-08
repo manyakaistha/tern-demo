@@ -8,7 +8,10 @@ export type Context = {
 };
 export type ChatAction = {
   id: string;
-  kind: "open_review" | "start_job" | "answer_request" | "approve" | "reject" | "run_routine" | "review_request" | "open_job";
+  kind: "open_review" | "start_job" | "answer_request" | "approve" | "reject" | "run_routine" | "review_request" | "open_job" | "connector_call";
+  connector?: string;
+  tool?: string;
+  arguments?: Record<string, unknown>;
   label: string;
   title?: string;
   consequence?: string;
@@ -40,6 +43,8 @@ export type Reply = {
   review?: Review;
   routine_id?: string;
   outcome?: Outcome;
+  unrestricted?: boolean;
+  connectors_used?: { connector: string; tool: string; read_only: boolean; ok: boolean }[];
 };
 type BriefRequest = {
   hitl_id: string;
@@ -54,7 +59,7 @@ export type Brief = {
   actions: ChatAction[];
   total_requests: number;
   total_jobs: number;
-  status?: { chat: { available: boolean }; voice: { available: boolean } };
+  status?: { chat: { available: boolean }; voice: { available: boolean }; unrestricted?: boolean };
 };
 
 export function supplierNamesFor(requests: BriefRequest[], jobId?: string | null) {
@@ -90,6 +95,9 @@ export class AssistantError extends Error {
   }
 }
 
+/** The 503 text: shown with a link to Settings → Model connections. */
+export const UNAVAILABLE = `${PRODUCT_NAME} can’t answer right now.`;
+
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/assistant/${path}`, {
     ...init,
@@ -98,7 +106,7 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await response.json().catch(() => null);
   if (!response.ok || body === null) {
     const message = response.status === 503
-      ? `${PRODUCT_NAME} can’t answer right now.`
+      ? UNAVAILABLE
       : body?.error?.message || `${PRODUCT_NAME} couldn’t connect. Try again.`;
     throw new AssistantError(message, response.status, body?.error?.code);
   }

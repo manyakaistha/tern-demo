@@ -17,7 +17,18 @@ export function workspaceCopy(text: string, suppliers: Record<string, string> = 
     .replace(/\bGMT(?=[+-]\d)/g, "UTC");
 }
 
-export const SAMPLE_SUPPLIER_DESCRIPTION = "Sample supplier from the demo data set";
+export const DEMO_DISCLAIMER = "All vendors, people, projects, prices and quotes in this demo are fictional. Any resemblance to real companies is coincidental.";
+export const SAMPLE_SUPPLIER_DESCRIPTION = `Synthetic supplier from the demo data set. ${DEMO_DISCLAIMER}`;
+
+/** Persistent, non-dismissable shell disclosure: fictional demo data. Shown in live and replay mode. */
+export function DemoDataChip() {
+  return (
+    <span className="demo-data-chip" role="note" title={DEMO_DISCLAIMER} aria-label={DEMO_DISCLAIMER}>
+      <span className="demo-data-dot" aria-hidden="true" />
+      Fictional demo data
+    </span>
+  );
+}
 
 export function SampleTag() {
   return (
@@ -26,7 +37,7 @@ export function SampleTag() {
       title={SAMPLE_SUPPLIER_DESCRIPTION}
       aria-description={SAMPLE_SUPPLIER_DESCRIPTION}
     >
-      Sample
+      Synthetic
     </span>
   );
 }
@@ -40,19 +51,18 @@ export function WorkspaceText({
   suppliers?: Record<string, string>;
   showSampleTag?: boolean;
 }) {
-  return workspaceCopy(text, suppliers)
-    .split(/\s*\(SYNTHETIC\)/gi)
-    .map((part, index) => (
-      <Fragment key={index}>
-        {index === 1 && showSampleTag && (
-          <>
-            {"\u00a0"}
-            <SampleTag />
-          </>
-        )}
-        {part}
-      </Fragment>
-    ));
+  const parts = workspaceCopy(text, suppliers).split(/\s*\(SYNTHETIC\)/gi);
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      {showSampleTag && index < parts.length - 1 && (
+        <>
+          {"\u00a0"}
+          <SampleTag />
+        </>
+      )}
+    </Fragment>
+  ));
 }
 
 export function StatusPill({ status }: { status: string }) {

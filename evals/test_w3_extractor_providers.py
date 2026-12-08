@@ -117,4 +117,5 @@ async def test_groq_records_and_replays_rendered_alpha_quote(tmp_path, monkeypat
         replay = (await bid.call_tool("extract_quote", args)).structured_content
         validate_boundary("mcp-bid-leveler", "extract_quote", replay)
         assert replay["status"] == live["status"] and replay["result"] == live["result"]
-        assert not any(w["code"] == "LLM_USAGE" for w in replay.get("warnings", []))
+        replay_usage = [w for w in replay.get("warnings", []) if w["code"] == "LLM_USAGE"]
+        assert replay_usage and "replay=True" in replay_usage[0]["message"] and "cost_usd=0.0" in replay_usage[0]["message"]

@@ -270,6 +270,7 @@ async def test_fail_closed_identity_configured_unauthenticated_and_foreign_proje
 
 # ======================================================================== (c) flag off, identity configured
 async def test_c_flag_off_with_identity_the_shipped_create_path_still_works(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMBER_ADAPTIVE_PLANNER", "0")  # adaptive is the default for untemplated goals; this is the opt-out
     w, live = await boot(tmp_path, monkeypatch)
     w.users, w.mandated = {}, {"pAlpha"}
     try:

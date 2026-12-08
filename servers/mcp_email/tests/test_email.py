@@ -27,7 +27,7 @@ pytestmark = pytest.mark.anyio
 K = [hashlib.sha256(f"mail-{i}".encode()).hexdigest() for i in range(20)]
 ROOT = Path(__file__).resolve().parents[3]
 VA = "rfq@northline-electrical-supply.sandbox.invalid"
-VB = "rfq@meridian-power-systems.sandbox.invalid"
+VB = "rfq@tarnhollow-power-systems.sandbox.invalid"
 VX = "rfq@apex-gear-partners.sandbox.invalid"
 
 

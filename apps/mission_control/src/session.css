@@ -1,0 +1,15 @@
+.session-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg-canvas); }
+.session-form { width: min(100%, 420px); display: grid; gap: 16px; padding: 32px; background: var(--bg-surface); border: 1px solid var(--edge); border-radius: 20px; }
+.session-form h1 { font-size: 26px; }
+.session-form p { color: var(--text-2); }
+.session-form .session-brand { color: var(--text); font-weight: 650; }
+.session-form label { font-weight: 600; margin-top: 8px; }
+.session-form input { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--text); background: var(--bg-recess); border: 1px solid var(--edge); border-radius: 8px; }
+.session-form input:focus-visible, .session-form button:focus-visible, .session-account button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.session-submit { min-height: 44px; border: 0; border-radius: 8px; color: white; background: var(--text); font-weight: 600; }
+.session-submit:disabled { opacity: .5; cursor: default; }
+.session-form .session-error { color: var(--red); }
+.session-form .session-note { font-size: 12px; }
+.session-account { position: fixed; right: 16px; bottom: 12px; z-index: 90; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--bg-surface); color: var(--text-2); font-size: 12px; }
+.session-account button { min-height: 36px; background: none; border: 0; text-decoration: underline; }
+@media (max-width: 480px) { .session-form { padding: 24px; } }

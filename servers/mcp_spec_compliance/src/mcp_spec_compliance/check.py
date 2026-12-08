@@ -16,7 +16,7 @@ from amber_connectors_sdk.blobs import BlobStore
 from amber_connectors_sdk.tools import ToolFailure, ToolOutcome
 from amber_specialist_common import confidence as conf
 from amber_specialist_common.blobio import get_json, load_parsed_document
-from amber_specialist_common.llm import LlmUsage, Pricing
+from amber_specialist_common.llm import LlmUsage, Pricing, attach_usage_warning, usage_warning
 from amber_specialist_common.records import load_quote_record
 from amber_specialist_common.sources import SourceSet
 from amber_specialist_common.tech import BLANKET, TechHit, norm_value, tech_hits
@@ -124,11 +124,19 @@ async def load_requirements(store: BlobStore, ref: str, ex: RequirementsExtracto
 
 async def check_compliance_impl(args: dict[str, Any], store: BlobStore, req_ex: RequirementsExtractor,
                                 mapper: ParamMapper, pricing: Pricing | None) -> ToolOutcome:
-    spec, pool, usage, uncovered = await load_requirements(store, args["spec_ref"], req_ex)
+    try:
+        spec, pool, usage, uncovered = await load_requirements(store, args["spec_ref"], req_ex)
+    except ToolFailure as exc:
+        attach_usage_warning(exc, None, pricing)
+        raise
     reqs = spec["requirements"]
-    rec = load_quote_record(store, args["quote_ref"])
-    if rec.quote is None:
-        raise ToolFailure("INVALID_INPUT", f"quote {args['quote_ref']} is a {rec.disposition} record, nothing to check")
+    try:
+        rec = load_quote_record(store, args["quote_ref"])
+        if rec.quote is None:
+            raise ToolFailure("INVALID_INPUT", f"quote {args['quote_ref']} is a {rec.disposition} record, nothing to check")
+    except ToolFailure as exc:
+        attach_usage_warning(exc, usage, pricing)
+        raise
     q = rec.quote
     if not reqs:
         # R-14a: with 0 requirements the loop below would yield verdict COMPLIANT (vacuous truth). Never.
@@ -136,7 +144,7 @@ async def check_compliance_impl(args: dict[str, Any], store: BlobStore, req_ex: 
         return ToolOutcome(
             result={"vendor_id": q["vendor_id"], "findings": [], "verdict": "INCOMPLETE"}, status="NEEDS_HUMAN",
             hitl={"required": True, "blocking": True, "reasons": [{"trigger_type": "MISSING_DATA", "severity": "HIGH", "message": msg}]},
-            warnings=[{"code": "NO_REQUIREMENTS_EXTRACTED", "message": msg}],
+            warnings=[{"code": "NO_REQUIREMENTS_EXTRACTED", "message": msg}, *usage_warning(usage, pricing)],
             confidence=conf.composite(extraction=conf.NATIVE_TEXT_QUALITY, citation_coverage=1.0, arithmetic=1.0,
                                       cross_source_agreement=1.0, method="deterministic",
                                       rationale="0 requirements extracted from the spec; compliance cannot be established"))
@@ -155,7 +163,15 @@ async def check_compliance_impl(args: dict[str, Any], store: BlobStore, req_ex: 
         sub_docs.append(load_parsed_document(store, r))
     if sub_docs:
         ssrc = SourceSet(sub_docs, sub_refs)
-        mapped = await mapper.map(ssrc, [r["param"] for r in reqs])
+        try:
+            mapped = await mapper.map(ssrc, [r["param"] for r in reqs])
+        except ToolFailure as exc:
+            combined = LlmUsage()
+            combined.add(usage)
+            if isinstance(getattr(exc, "usage", None), LlmUsage):
+                combined.add(exc.usage)
+            attach_usage_warning(exc, combined, pricing)
+            raise
         usage.add(mapped.usage)
         for h in mapped.hits:
             cid = ssrc.cite(h.uid, h.quote, h.col)
@@ -234,9 +250,7 @@ async def check_compliance_impl(args: dict[str, Any], store: BlobStore, req_ex: 
     warnings: list[dict[str, str]] = []
     if unresolved:
         warnings.append({"code": "UNRESOLVED_CITATIONS", "message": f"{len(unresolved)} citation ids have no object in the inputs"})
-    if usage.calls:
-        t = (pricing or Pricing.default()).telemetry(usage)
-        warnings.append({"code": "LLM_USAGE", "message": ", ".join(f"{k}={v}" for k, v in t.items())[:900]})
+    warnings += usage_warning(usage, pricing)
     confidence = conf.composite(
         extraction=conf.extraction_quality(sub_docs) if sub_docs else conf.NATIVE_TEXT_QUALITY,
         citation_coverage=1.0 if not referenced else (len(referenced) - len(unresolved)) / len(referenced), arithmetic=1.0,

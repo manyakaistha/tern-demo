@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Json } from "../ui";
+import { DEMO_DISCLAIMER, Json } from "../ui";
 import { demo } from "../api";
 import type { DemoAction, DemoStatus, DemoStep } from "../api";
 
@@ -95,6 +95,7 @@ export function DemoControls({ onActed }: { onActed: () => void }) {
             Close
           </button>
         </header>
+        <p className="muted">{DEMO_DISCLAIMER}</p>
         {script && (
           <>
             <p className="demo-intro">

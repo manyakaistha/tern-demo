@@ -26,7 +26,15 @@ A spoken "confirm" never approves spending. **Simulate crash** is a real `kill -
 itself on the same database and nothing is sent twice. **Reset demo** wipes the shared sandbox.
 
 All data is synthetic. Chat replies come from a scripted, deterministic provider built from the live job state (no
-model key, no paid model calls). Voice input is off in this hosted demo. Visitors share one sandbox, and the Space
-sleeps after inactivity, so the first visit after a sleep takes about 30 seconds to start.
+model key, no paid model calls; the cost shown for replay is $0.00). Voice input is off in this hosted demo. Visitors
+share one sandbox. The web app labels everything as "Fictional demo data".
+
+Also in this build: **Settings → Usage & spend** (model tokens and cost per chat), **Settings → Model connections**
+(choose the model chat uses; the hosted demo stays on the scripted provider unless you connect your own), and voice
+with Enter-to-send when a transcription key is configured locally.
+
+**Hosting:** GitHub Codespaces (`.devcontainer/`, free tier) is the supported route; see `docs/hosting.md`. The demo
+starts by itself on port 7860 when the codespace starts (first build takes a few minutes); make the port public to
+share it. Hugging Face Docker Spaces also work from this Dockerfile but need HF PRO.
 
 Not connected to or endorsed by Kaya's Amber product. Independent implementation that speaks standard MCP.

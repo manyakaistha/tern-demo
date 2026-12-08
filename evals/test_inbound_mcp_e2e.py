@@ -127,7 +127,7 @@ async def test_inbound_mcp_end_to_end(tmp_path):
                 assert t.output_schema == contract_output_schema(SERVER, name), name
                 assert t.output_schema["properties"]["result"] == {"$ref": f"#/$defs/{name}_out"}
             caps = (await call(c, "list_capabilities", {}))["result"]
-            assert [j["job_type"] for j in caps["job_templates"]] == ["chase_late_submittals", "rfq_round"] and len(caps["servers"]) == 10
+            assert [j["job_type"] for j in caps["job_templates"]] == ["amend_po", "chase_late_submittals", "rfq_round"] and len(caps["servers"]) == 10
 
             first = (await call(c, "create_procurement_job", {**GOAL, "client_request_id": "amber-req-alpha-0001"}))["result"]
             assert first["created"] is True and first["goal_spec"]["job_type"] == "rfq_round"

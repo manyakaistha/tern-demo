@@ -85,8 +85,6 @@ export function ReviewBrief({
         ? "Acknowledge a difference in the supplier’s quote"
         : ticket.title;
 
-  const hasOfferVendor = draft && typeof vendor === "string";
-  const titleHasSample = /\(SYNTHETIC\)/i.test(title ?? "");
 
   return (
     <div
@@ -96,13 +94,12 @@ export function ReviewBrief({
         <span className="review-dot" />
         {missingField ? "Information needed" : decisionNeeded}
       </div>
-      <h3><WorkspaceText text={title ?? ""} suppliers={context?.names} showSampleTag={!hasOfferVendor} /></h3>
+      <h3><WorkspaceText text={title ?? ""} suppliers={context?.names} /></h3>
       {!draft && !missingField && (
         <p className="review-summary">
           <WorkspaceText
             text={ticket.question}
             suppliers={context?.names}
-            showSampleTag={!hasOfferVendor && !titleHasSample}
           />
         </p>
       )}
@@ -279,7 +276,7 @@ export function ReviewBrief({
                         "Source document"
                       )
                         .replace(/^output of /i, "")
-                        .replace(/^quote:(.+)$/, (_, id: string) => `Supplier quote · ${context?.names[id] ?? "Quote"}`)} suppliers={context?.names} showSampleTag={false} />
+                        .replace(/^quote:(.+)$/, (_, id: string) => `Supplier quote · ${context?.names[id] ?? "Quote"}`)} suppliers={context?.names} />
                       <small>
                         {c.page == null
                           ? c.anchor_type.replaceAll("_", " ").toLowerCase()
@@ -291,7 +288,7 @@ export function ReviewBrief({
                     </span>
                     <Icon name="arrow" />
                   </span>
-                  {c.quoted_text && <q><WorkspaceText text={c.quoted_text} suppliers={context?.names} showSampleTag={false} /></q>}
+                  {c.quoted_text && <q><WorkspaceText text={c.quoted_text} suppliers={context?.names} /></q>}
                   <small className="source-check">
                     {c.verified
                       ? "Verified source excerpt"
@@ -348,7 +345,7 @@ function QuoteComparison({
           ) : (
             <><b>Same comparison cost</b> as the next-best eligible quote from </>
           )}
-          {supplier(runnerUp.vendor_id, false)} ({money(runnerUp.leveled_total)}).
+          {supplier(runnerUp.vendor_id)} ({money(runnerUp.leveled_total)}).
         </span>,
       );
     } else if (excluded.length) {
@@ -370,7 +367,7 @@ function QuoteComparison({
       verdict.push(
         <span key="premium">
           Costs {money(facts.premium_vs_cheapest_usd)} more than the lowest-priced quote
-          from {supplier(lowest.vendor_id, false)}, which was not eligible.
+          from {supplier(lowest.vendor_id)}, which was not eligible.
         </span>,
       );
   } else {
@@ -401,7 +398,7 @@ function QuoteComparison({
           return (
             <li key={row.vendor_id} className={`quote-row${row.recommended ? " is-recommended" : ""}`}>
               <div className="quote-row-name">
-                <strong>{supplier(row.vendor_id, false)}</strong>
+                <strong>{supplier(row.vendor_id)}</strong>
                 {row.rev && <small>Revision {row.rev}</small>}
               </div>
               <div className="quote-row-total">
@@ -412,7 +409,7 @@ function QuoteComparison({
                 <span className={`assessment ${row.eligible ? "eligible" : "ineligible"}`}>{state}</span>
                 {notes.map((reason) => (
                   <small key={reason}>
-                    <WorkspaceText text={quoteReason(reason)} showSampleTag={false} />
+                    <WorkspaceText text={quoteReason(reason)} />
                   </small>
                 ))}
               </div>

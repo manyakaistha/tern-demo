@@ -188,7 +188,7 @@ export function CitationView({ citation, suppliers }: { citation: Citation | nul
     <div className="cite-view">
       <header className="cite-head">
         <div>
-          <strong><WorkspaceText text={sourceName(citation, suppliers)} suppliers={suppliers} /></strong>
+          <strong><WorkspaceText text={sourceName(citation, suppliers ?? {})} suppliers={suppliers} /></strong>
           <div className="muted">{anchorLabel(citation)}</div>
         </div>
         <span className={citation.verified ? "pill st-SUCCEEDED" : "pill st-FAILED"}>{citation.verified ? "Verified" : "Unverified"}</span>
@@ -282,7 +282,7 @@ export function CitationsPanel({ jobId, dag, citations, selected, onSelect, init
               ? reportCites.map((c) => <CiteRow key={c.citation_id} c={c} active={selected?.citation_id === c.citation_id} onSelect={onSelect} />)
               : groups.map(([name, list]) => (
                 <li key={name}>
-                  <div className="group-label"><WorkspaceText text={sourceName(list[0], suppliers)} suppliers={suppliers} /></div>
+                  <div className="group-label"><WorkspaceText text={sourceName(list[0], suppliers ?? {})} suppliers={suppliers} /></div>
                   <ul className="cite-list">{list.map((c) => <CiteRow key={c.citation_id} c={c} active={selected?.citation_id === c.citation_id} onSelect={onSelect} />)}</ul>
                 </li>
               ))}

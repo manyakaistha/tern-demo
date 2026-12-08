@@ -69,12 +69,12 @@ async def test_vendor_history_comes_from_erp_and_unknown_ids_are_refused(intel):
 async def test_registry_check_returns_sourced_matches_only(intel):
     v, tmp = intel
     async with Client(build_server(v)) as c:
-        env = await call(c, "registry_check", {"legal_name": "Meridian Power Systems"})
-        assert env["result"]["found"] is True and [m["legal_name"] for m in env["result"]["matches"]] == ["Meridian Power Systems (SYNTHETIC)"]
+        env = await call(c, "registry_check", {"legal_name": "Tarnhollow Power Systems"})
+        assert env["result"]["found"] is True and [m["legal_name"] for m in env["result"]["matches"]] == ["Tarnhollow Power Systems (SYNTHETIC)"]
         assert_citations_resolve(env, tmp / "blobs", env["result"]["citation_ids"])
         # punctuation / case / the SYNTHETIC tag normalise away; everything else is NOT a match
-        assert (await call(c, "registry_check", {"legal_name": "  MERIDIAN power-systems (synthetic) "}))["result"]["found"] is True
-        for fake in ["Meridian Power", "Meridian Power Systems International", "Totally Invented Switchgear LLC", "", "Merldian Power Systems"]:
+        assert (await call(c, "registry_check", {"legal_name": "  TARNHOLLOW power-systems (synthetic) "}))["result"]["found"] is True
+        for fake in ["Tarnhollow Power", "Tarnhollow Power Systems International", "Totally Invented Switchgear LLC", "", "Merldian Power Systems"]:
             env = await call(c, "registry_check", {"legal_name": fake})
             assert env["result"] == {"found": False, "matches": [], "citation_ids": []} and env["citations"] == [], fake
         # the unsolicited bidder exists in the registry fixture but NOT in the ERP: registry does not make it a vendor

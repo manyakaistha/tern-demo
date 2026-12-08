@@ -1,0 +1,11 @@
+/* Connector app logo tile (Settings cards, connect dialog, chat chips, approval cards). */
+.conn-mark {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
+  background: #fff; border: 1px solid var(--edge);
+  box-shadow: 0 1px 2px #0b2a2c14, inset 0 1px 0 #ffffffb0;
+}
+.conn-mark img { width: 24px; height: 24px; object-fit: contain; display: block; user-select: none; }
+.conn-mark.sm { width: 20px; height: 20px; border-radius: 6px; }
+.conn-mark.sm img { width: 13px; height: 13px; }
+.conn-mark.fallback { background: #405b5d; border-color: transparent; color: #fff; font: 600 1.15rem/1 var(--display); }
+.conn-mark.sm.fallback { font-size: 0.7rem; }

@@ -1,4 +1,11 @@
-"""Adaptive planner for unfamiliar jobs (E7 features 37-39, 43-45), OFF unless ``AMBER_ADAPTIVE_PLANNER=1``.
+"""Adaptive planner for unfamiliar jobs (E7 features 37-39, 43-45): the DEFAULT route for a goal with no job template.
+
+Routing (``adaptive_planner_routes``): ``AMBER_ADAPTIVE_PLANNER=0`` opts out (template-only intake; the #27 catalog
+planner if ``AMBER_CATALOG_PLANNER=1``); ``=1`` forces it on; unset means ON whenever a planner model is configured
+(``AMBER_LLM_PROVIDERS``) and the operator has not explicitly chosen the catalog planner. With no model configured the
+job opens a capability-gap intake ticket that says so; nothing is planned or sent. Free-text plan changes through
+steering stay explicit opt-in (``adaptive_planner_enabled``: ``=1`` only), so template jobs are never re-planned by
+default.
 
 Pipeline (the model only ever proposes; every step after the model call is deterministic):
 
@@ -31,17 +38,42 @@ from amber_harness.brand import PRODUCT_NAME
 from amber_harness.planner import ir as ir_mod
 from amber_harness.planner.authority import AuthorityGate, check_plan_authority
 from amber_harness.planner.capabilities import CapabilityCatalog
-from amber_harness.planner.catalog_planner import _read_directory
+from amber_harness.planner.catalog_planner import _read_directory, catalog_planner_enabled
 from amber_harness.planner.plan_validator import (
     ADAPTIVE_TYPES, CONSTRAINT_KEYS, DATE_CONSTRAINTS, MAX_NODES_ADAPTIVE, has_effects, validate_composed_plan,
     validate_recipients_in_directory)
 
 FLAG = "AMBER_ADAPTIVE_PLANNER"
 PLACEHOLDER = "<missing>"
+# Replans are human-triggered (steering), never run inside a scheduler wake; this caps applied revisions per job so a
+# replayed ($0) or subscription model cannot be driven into unbounded replanning. The planner is NOT called past it.
+MAX_PLAN_REVISIONS = 8
+_ON = frozenset({"1", "true", "on", "yes"})
+_OFF = frozenset({"0", "false", "off", "no"})
+
+
+def _flag() -> bool | None:
+    """Explicit operator choice: True (on), False (opt-out) or None (unset / unrecognised: the default applies)."""
+    v = os.environ.get(FLAG, "").strip().lower()
+    return True if v in _ON else False if v in _OFF else None
 
 
 def adaptive_planner_enabled() -> bool:
-    return os.environ.get(FLAG) == "1"
+    """Explicit opt-in only (``AMBER_ADAPTIVE_PLANNER=1``): gates free-text steering replans of an existing job."""
+    return _flag() is True
+
+
+def adaptive_planner_opted_out() -> bool:
+    return _flag() is False
+
+
+def adaptive_planner_routes(router: Any) -> bool:
+    """Whether a goal with NO job template goes to the adaptive planner. Default: yes when a planner model is configured
+    (``router`` is not None) unless the operator explicitly chose the #27 catalog planner (``AMBER_CATALOG_PLANNER=1``)."""
+    flag = _flag()
+    if flag is not None:
+        return flag
+    return router is not None and not catalog_planner_enabled()
 
 
 _SYSTEM = """You compose a job plan for a construction-procurement agent from a FIXED catalog. A deterministic validator and
@@ -66,8 +98,14 @@ Node types (output "params_json" is a JSON object encoded as a string):
   "quorum": 1..10 optional, "reply_to": <upstream effect.email id> optional}}. No wait is unbounded.
 - fanout: params {{"over": [ids quoted from the goal] or {{"$constraint":"vendor_pool"}}, "max_width": <=8, "body": [nodes]}};
   one copy of body per item; write "$item" where the item belongs. Body nodes may be any node type above (no nesting).
-- loop: params {{"max_iterations": <=5, "body": [nodes]}}; runs exactly that many times in sequence ({{iter}} = 1..n), no early
-  exit, so keep it for polling/reminder rhythms. Every effect inside a body still needs its own approval inside the body.
+- loop: params {{"max_iterations": <=5, "body": [nodes], "until_event": <local wait.event id> optional}}; sequential,
+  bounded ({{iter}} = 1..n). With until_event, a matching event STOPS the loop: remaining nodes and future iterations
+  are skipped, including open reminder approvals. A timeout continues to the reminder. The named wait.event must be
+  a body entry and all other body nodes must follow it. Without until_event, every iteration runs even after an event.
+  For "remind until confirmed, at most 2 times", use loop max_iterations=2, until_event="confirmation", body:
+  confirmation (wait.event, where={{"kind":"confirmation"}}, reply_to=<original email id>, timeout_after={{"days":3}})
+  -> hitl.approval -> effect.email. Do not use wait.timer for this conditional pattern. Every effect inside a body still
+  needs its own approval. A send already dispatched before confirmation cannot be recalled.
 - check.evidence: params {{"nodes": [upstream mcp.call ids], "agree": [{{"a": {{"node","path"}}, "b": {{"node","path"}}, "label"}}]
   optional}}. Compares what specialists returned; a non-OK read or a disagreement opens an EVIDENCE_CONFLICT ticket for a person.
   REQUIRED upstream of any approval whose effect depends on reads from two or more different servers (directory reads excluded).

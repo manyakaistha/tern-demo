@@ -13,6 +13,13 @@ store/
 .DS_Store
 .env
 .env.local
+secrets.env
+admin.key
+*-secrets/
 .claude/worktrees/
 node_modules/
 apps/mission_control/dist/
+# Local competitive research: kept on disk, never committed
+research_notes/Amber versus */
+reports/Amber versus *
+reports/comparison.html

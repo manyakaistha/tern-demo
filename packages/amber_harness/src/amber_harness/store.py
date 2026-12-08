@@ -14,6 +14,8 @@ from amber_connectors_sdk.blobs import BlobStore
 from amber_connectors_sdk.sqlite_actor import SqliteActor
 from amber_schemas.validate import contract_text
 
+from amber_harness.telemetry import USAGE_SCHEMA
+
 
 if sys.platform == "win32":
     import msvcrt
@@ -66,7 +68,8 @@ class HarnessStore(SqliteActor):
                 os.ftruncate(fd, 0)
                 os.write(fd, pid)
             self._lock_fd = fd
-        super().__init__(path, init_sql=contract_text("harness.sql"), name="harness")
+        # Additive usage schema is also installed when opening databases with only the frozen contract.
+        super().__init__(path, init_sql=contract_text("harness.sql") + USAGE_SCHEMA, name="harness")
         base = Path(path).parent if str(path) != ":memory:" else Path(".")
         self.blobs = BlobStore(blob_dir or base / "blobs")
 

@@ -182,7 +182,14 @@ def derive_job_status(state: dict[str, Any]) -> str:
     sts = [n["status"] for n in state["nodes"].values()]
     if not sts:
         return "PLANNING"
-    if any(s in ("READY", "RUNNING", "STALE") for s in sts):
+    parents: dict[str, list[str]] = {}
+    for src, dst in state["edges"]:
+        parents.setdefault(dst, []).append(src)
+    # STALE nodes must meet the same dependency gate as promote_ready. A stale descendant
+    # blocked behind a waiting approval is not active work; ready/running recovery still is.
+    if any(n["status"] in ("READY", "RUNNING") or
+           (n["status"] == "STALE" and all(state["nodes"][p]["status"] in DONE for p in parents.get(nid, [])))
+           for nid, n in state["nodes"].items()):
         return "RUNNING"
     if any(s == "WAITING" for s in sts):
         return "WAITING_HUMAN" if any(h["status"] == "OPEN" for h in state["hitl"].values()) else "WAITING_EXTERNAL"

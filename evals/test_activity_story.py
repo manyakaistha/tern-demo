@@ -17,7 +17,7 @@ from amberd.activity_story import DONE_SUMMARY, PHASE_PLANS, build_story
 
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOAD = json.loads((ROOT / "evals/fixtures/activity_demo_payload.json").read_text())["jobs"]
-VENDORS = {"V-A": "Northline Electrical Supply (SYNTHETIC)", "V-B": "Meridian Power Systems (SYNTHETIC)",
+VENDORS = {"V-A": "Northline Electrical Supply (SYNTHETIC)", "V-B": "Tarnhollow Power Systems (SYNTHETIC)",
            "V-C": "Cobalt Switchgear Co. (SYNTHETIC)", "V-D": "Ridgeway Electric Mfg. (SYNTHETIC)"}
 FACTS = {"vendors": VENDORS, "need_date": "Dec 1, 2027", "scope_items": 5,
          "recommended": {"vendor_id": "V-C", "total_usd": 1329000}, "verdicts": {}}

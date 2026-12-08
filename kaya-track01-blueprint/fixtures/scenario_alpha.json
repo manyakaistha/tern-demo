@@ -238,7 +238,7 @@
     },
     {
       "vendor_id": "V-B",
-      "name": "Meridian Power Systems (SYNTHETIC)",
+      "name": "Tarnhollow Power Systems (SYNTHETIC)",
       "prequalified": true,
       "history": {
         "jobs": 12,
@@ -532,7 +532,7 @@
     {
       "sim_day": 10,
       "type": "HITL_RESOLVED",
-      "note": "PM resolves kAIC ticket: 'Ask Meridian to requote with 100kA frames; keep them in.' Provisional award ticket for V-C opened (not yet approved)."
+      "note": "PM resolves kAIC ticket: 'Ask Tarnhollow to requote with 100kA frames; keep them in.' Provisional award ticket for V-C opened (not yet approved)."
     },
     {
       "sim_day": 11,

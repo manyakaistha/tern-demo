@@ -29,7 +29,7 @@ from typing import Any
 
 from amber_connectors_sdk.protocols import LedgeredConnector
 
-from amber_harness import chaos, receipts
+from amber_harness import chaos, core, receipts
 from amber_harness.clock import iso
 from amber_harness.core import EngineError
 from amber_harness.events import DuplicateEvent, canonical, emit, sha256_hex
@@ -85,6 +85,11 @@ def _prepare(c: Any, *, key: str, job_id: str, node_id: str, connector: str, act
         if r["status"] == "UNKNOWN_OUTCOME":
             return "UNKNOWN", None
         return "RECONCILE", None
+    # The stop event may arrive after this effect was claimed. Re-check in the transaction that begins dispatch,
+    # before preparing a row or consuming its receipt; already prepared effects retain reconciliation semantics.
+    node = c.execute("SELECT params FROM dag_nodes WHERE job_id=? AND node_id=?", (job_id, node_id)).fetchone()
+    if node is not None and core.loop_confirmation(c, job_id, json.loads(node["params"])) is not None:
+        raise DispatchRefused(connector, action, "loop confirmation received")
     c.execute("INSERT INTO idempotency_ledger(idem_key,job_id,node_id,connector,action,request_hash,mode,status,compensation)"
               " VALUES (?,?,?,?,?,?,?,'PREPARED',?)",
               (key, job_id, node_id, connector, action, request_hash, mode,

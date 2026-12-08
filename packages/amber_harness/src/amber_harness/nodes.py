@@ -133,7 +133,9 @@ class WaitEvent(_Base):
         ins = await ctx.inputs()
         where = dict(params.get("where", {}))
         if params.get("reply_to"):
-            where["in_reply_to"] = ins[params["reply_to"]]["message_id"]
+            # The validator allows any ancestor email, including the original request in later loop iterations.
+            reply = params["reply_to"]
+            where["in_reply_to"] = (ins[reply] if reply in ins else await ctx.upstream(reply))["message_id"]
         kind = "QUORUM" if params.get("quorum") else "EVENT"
         timeout_at = params.get("timeout_at")
         if not timeout_at and params.get("timeout_after"):

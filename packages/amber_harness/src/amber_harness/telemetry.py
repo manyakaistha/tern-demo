@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import re
 import sqlite3
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -19,29 +21,198 @@ from typing import Any
 
 import yaml
 
+from amber_harness.actor_context import CURRENT_ACTOR
 from amber_harness.clock import iso
 from amber_harness.ids import span_id
+from amber_harness.llm import model_tokens
+
+
+# Append-only snapshots double as the audit log. The write and its actor/version commit together.
+USAGE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS usage_price_overrides (
+    tenant_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    actor TEXT NOT NULL,
+    changed_at TEXT NOT NULL,
+    models TEXT NOT NULL CHECK (json_valid(models)),
+    mappings TEXT NOT NULL CHECK (json_valid(mappings)),
+    PRIMARY KEY (tenant_id, revision)
+);
+CREATE INDEX IF NOT EXISTS ix_usage_span_time ON telemetry_spans(julianday(started_at))
+    WHERE span_kind IN ('LLM','MCP_CALL');
+"""
+
+TOKEN_TYPES = ("input", "cache_read", "cache_write", "output")
+PRICE_TYPES = (*TOKEN_TYPES, "cache_write_1h")
+PROVIDERS = frozenset({"anthropic", "openai", "claude_code", "codex_cli", "groq", "replay"})
+SUBSCRIPTION_PROVIDERS = frozenset({"claude_code", "codex_cli"})
+
+
+def usage_provider(name: str, attrs: dict[str, Any]) -> str:
+    for key in ("provider", "llm_provider"):
+        if isinstance(value := attrs.get(key), str) and value.strip():
+            return value.strip().lower().replace("-", "_")
+    parts = re.split(r"[^a-z0-9_]+", name.lower().replace("-", "_"))
+    return next((part for part in parts if part in PROVIDERS), "unknown")
 
 
 @dataclass
 class Pricing:
     version: str
-    models: dict[str, dict[str, float]]
+    models: dict[str, dict[str, float | None]]
     cache_write_multiplier: float = 1.25
+    mappings: dict[str, str] = field(default_factory=dict)
+    source_notes: dict[str, str | None] = field(default_factory=dict)
+    overridden: frozenset[str] = frozenset()
+    automatic: Any = None  # optional AutoPriceCatalog (override > file > automatic)
 
     @classmethod
-    def load(cls, path: str | Path) -> Pricing:
+    def load(cls, path: str | Path, *, automatic: Any = None) -> Pricing:
         d = yaml.safe_load(Path(path).read_text())
-        return cls(d["pricing_version"], d["models"], float(d.get("cache_write_multiplier", 1.25)))
+        models = {model: {k: rate for k, rate in entry.items() if k in PRICE_TYPES}
+                  for model, entry in d["models"].items()}
+        notes = {model: entry.get("source_note", d.get("source_note")) for model, entry in d["models"].items()}
+        return cls(d["pricing_version"], models, float(d.get("cache_write_multiplier", 1.25)),
+                   d.get("mappings") or {}, notes, automatic=automatic)
+
+    def rates(self, model: str, *, provider: str | None = None) -> dict[str, float] | None:
+        visited = set()
+        while model in self.mappings:
+            if model in visited:
+                return None
+            visited.add(model)
+            model = self.mappings[model]
+        if model in self.models:
+            return self._model_rates(model)
+        if self.automatic is not None:
+            mp = self.automatic.lookup(model, provider=provider)
+            if mp is not None:
+                return self._rates_from_dict(mp.to_pricing_dict())
+        return None
+
+    def _model_rates(self, model: str) -> dict[str, float]:
+        return self._rates_from_dict(self.models[model])
+
+    def _rates_from_dict(self, p: Mapping[str, float | None]) -> dict[str, float]:
+        input_price = float(p["input"])
+        cache_write = p.get("cache_write")
+        cache_write = input_price * self.cache_write_multiplier if cache_write is None else float(cache_write)
+        return {"input": input_price, "output": float(p["output"]), "cache_read": float(p["cache_read"]),
+                "cache_write": cache_write,
+                "cache_write_1h": float(p["cache_write_1h"]) if p.get("cache_write_1h") is not None else cache_write}
 
     def cost(self, model: str, *, input_tokens: int, output_tokens: int, cache_read_tokens: int = 0,
-             cache_write_tokens: int = 0) -> float:
-        if model not in self.models:
+             cache_write_tokens: int = 0, cache_write_1h_tokens: int = 0, provider: str | None = None) -> float:
+        rates = self.rates(model, provider=provider)
+        if rates is None:
             raise KeyError(f"no price for model {model!r} in pricing {self.version}")
-        p = self.models[model]
-        usd = (input_tokens * p["input"] + output_tokens * p["output"] + cache_read_tokens * p["cache_read"]
-               + cache_write_tokens * p["input"] * self.cache_write_multiplier) / 1_000_000
-        return round(usd, 8)
+        return round(sum(cost_by_type(rates, input_tokens=input_tokens, output_tokens=output_tokens,
+                                      cache_read_tokens=cache_read_tokens, cache_write_tokens=cache_write_tokens,
+                                      cache_write_1h_tokens=cache_write_1h_tokens).values()), 8)
+
+    def usage_cost(self, usage: Any, *, provider: str | None = None) -> float | None:
+        """Price each model's own tokens; one missing model makes the call unpriced."""
+        if getattr(usage, "replay", False):
+            return 0.0
+        total = 0.0
+        for model, tokens in model_tokens(usage).items():
+            rates = self.rates(model, provider=provider)
+            if rates is None:
+                return None
+            total += sum(cost_by_type(rates, **{k: v for k, v in tokens.items() if k != "reasoning_tokens"}).values())
+        return round(total, 8)
+
+    def _with_overrides(self, revision: int, models: dict[str, Any], mappings: dict[str, str]) -> Pricing:
+        return Pricing(f"{self.version}+overrides-{revision}", self.models | models, self.cache_write_multiplier,
+                       self.mappings | mappings, self.source_notes, frozenset(models), automatic=self.automatic)
+
+    @staticmethod
+    def _overrides(c: Any, tenant_id: str) -> tuple[int, dict[str, Any], dict[str, str]]:
+        row = c.execute(
+            "SELECT revision, models, mappings FROM usage_price_overrides WHERE tenant_id=? ORDER BY revision DESC LIMIT 1",
+            (tenant_id,),
+        ).fetchone()
+        return (row[0], json.loads(row[1]), json.loads(row[2])) if row else (0, {}, {})
+
+    def effective(self, c: Any, tenant_id: str = "default") -> Pricing:
+        revision, models, mappings = self._overrides(c, tenant_id)
+        return self._with_overrides(revision, models, mappings) if revision else self
+
+    def update(self, c: Any, tenant_id: str, actor: str, *, models: dict[str, Any], mappings: dict[str, str],
+               reset: list[str]) -> Pricing:
+        revision, old_models, old_mappings = self._overrides(c, tenant_id)
+        next_models = {k: v for k, v in old_models.items() if k not in reset} | models
+        next_mappings = {k: v for k, v in old_mappings.items() if k not in reset} | mappings
+        if (next_models, next_mappings) == (old_models, old_mappings):
+            return self._with_overrides(revision, old_models, old_mappings) if revision else self
+        updated = self._with_overrides(revision + 1, next_models, next_mappings)
+        for model in models:
+            if not all(math.isfinite(rate) for rate in updated._model_rates(model).values()):
+                raise ValueError(f"effective rates for {model!r} must be finite")
+        for alias in updated.mappings:
+            if updated.rates(alias) is None:
+                raise ValueError(f"mapping {alias!r} must resolve to a priced model without a cycle")
+        c.execute("INSERT INTO usage_price_overrides VALUES (?,?,?,?,?,?)",
+                  (tenant_id, revision + 1, actor, iso(datetime.now(UTC)),
+                   json.dumps(next_models, sort_keys=True), json.dumps(next_mappings, sort_keys=True)))
+        return updated
+
+    def catalog(self, extra_models: Iterable[str] = (), *,
+                providers: Mapping[str, str | None] | None = None) -> dict[str, Any]:
+        models: dict[str, Any] = {}
+        for model in sorted(self.models):
+            # Catalog entries are actual model prices. Aliases are listed separately.
+            price = self._model_rates(model)
+            override = model in self.overridden
+            models[model] = {**price, "source": "override" if override else "file",
+                             "source_note": "Workspace override" if override else self.source_notes.get(model) or "Configured price file"}
+        if self.automatic is not None:
+            candidates = list(dict.fromkeys(
+                m for m in (*extra_models, *self.mappings.values())
+                if isinstance(m, str) and m and m != "unknown" and m not in self.models and m not in self.mappings
+            ))
+            auto_catalog = self.automatic.catalog if candidates else {}
+            if candidates and auto_catalog:
+                from amber_harness.price_sync import merge_prices, normalize_provider_hint
+
+                norm_providers = {
+                    k: norm for k, v in (providers or {}).items()
+                    if (norm := normalize_provider_hint(v)) is not None
+                }
+                resolved = merge_prices(
+                    model_ids=candidates,
+                    automatic_catalog=auto_catalog,
+                    fetched_at=self.automatic.fetched_at,
+                    cache_write_multiplier=self.cache_write_multiplier,
+                    providers=norm_providers,
+                )
+                for model, mp in resolved.sources.items():
+                    entry: dict[str, Any] = {
+                        "input": mp.input,
+                        "output": mp.output,
+                        "cache_read": mp.cache_read if mp.cache_read is not None else mp.input,
+                        "cache_write": mp.cache_write,
+                        "cache_write_1h": mp.cache_write_1h,
+                        "source": "automatic",
+                        "source_note": mp.source_note or (
+                            f"LiteLLM catalog ({mp.fetched_date})" if mp.fetched_date else "LiteLLM catalog"
+                        ),
+                    }
+                    if mp.fetched_date is not None:
+                        entry["fetched_date"] = mp.fetched_date
+                    if mp.fetched_at is not None:
+                        entry["fetched_at"] = mp.fetched_at
+                    models[model] = entry
+        return {"pricing_version": self.version, "models": dict(sorted(models.items())),
+                "mappings": dict(sorted(self.mappings.items()))}
+
+
+def cost_by_type(rates: dict[str, float], **tokens: int) -> dict[str, float]:
+    one_hour = min(tokens.get("cache_write_tokens", 0), max(0, tokens.get("cache_write_1h_tokens", 0)))
+    costs = {kind: (tokens.get(f"{kind}_tokens", 0) / 1_000_000) * rates[kind] for kind in TOKEN_TYPES}
+    costs["cache_write"] = (tokens.get("cache_write_tokens", 0) - one_hour) / 1_000_000 * rates["cache_write"]
+    costs["cache_write_1h"] = one_hour / 1_000_000 * rates.get("cache_write_1h", rates["cache_write"])
+    return costs
 
 
 @dataclass
@@ -64,16 +235,19 @@ class Span:
     status: str = "OK"
 
     def add_llm_usage(self, pricing: Pricing, model: str, *, input_tokens: int, output_tokens: int,
-                      cache_read_tokens: int = 0, cache_write_tokens: int = 0, effort: str | None = None) -> float:
+                      cache_read_tokens: int = 0, cache_write_tokens: int = 0, cache_write_1h_tokens: int = 0,
+                      effort: str | None = None) -> float:
         c = pricing.cost(model, input_tokens=input_tokens, output_tokens=output_tokens,
-                         cache_read_tokens=cache_read_tokens, cache_write_tokens=cache_write_tokens)
+                         cache_read_tokens=cache_read_tokens, cache_write_tokens=cache_write_tokens,
+                         cache_write_1h_tokens=cache_write_1h_tokens)
         self.model, self.effort = model, effort
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
         self.cache_read_tokens += cache_read_tokens
         self.cache_write_tokens += cache_write_tokens
+        self.attrs["cache_write_1h_tokens"] = self.attrs.get("cache_write_1h_tokens", 0) + cache_write_1h_tokens
         self.cost_usd = round(self.cost_usd + c, 8)
-        self.attrs["pricing_version"] = pricing.version
+        self.attrs.update(pricing_version=pricing.version, price_rates=pricing.rates(model))
         return c
 
 
@@ -103,25 +277,66 @@ class SpanRecorder:
 
     async def observe_llm(self, trace_id: str, name: str, usage: Any, duration_ms: int) -> None:
         """Persist usage from a configured call whose job ID became available after the reply."""
-        if not usage.calls or not usage.models:
+        provider = usage_provider(name, {"provider": getattr(usage, "provider", None)})
+        replay = getattr(usage, "replay", False) or provider == "replay"
+        if not usage.calls and not replay:
             return
-        sp = Span(span_id(), trace_id, "LLM", name, None, None, iso(datetime.now(UTC)), model=usage.models[0])
-        sp.input_tokens = usage.input_tokens
-        sp.output_tokens = usage.output_tokens
-        sp.cache_read_tokens = usage.cache_read_tokens
-        sp.cache_write_tokens = usage.cache_write_tokens
-        if self.pricing and sp.model in self.pricing.models:
-            sp.cost_usd = self.pricing.cost(
-                sp.model, input_tokens=sp.input_tokens, output_tokens=sp.output_tokens,
-                cache_read_tokens=sp.cache_read_tokens, cache_write_tokens=sp.cache_write_tokens,
-            )
-            sp.attrs["pricing_version"] = self.pricing.version
-        else:
-            sp.attrs["cost_unavailable"] = True
-        if getattr(usage, "subscription", False):
-            # Subscription CLI provider: tokens are measured, cost is imputed at list price (never billed).
-            sp.attrs["cost_basis"] = "SUBSCRIPTION (imputed at list API price)"
-        await self.store.tx(lambda c: self._write(c, sp, duration_ms))
+        model = usage.models[0] if len(usage.models) == 1 else "unknown"
+        sp = Span(span_id(), trace_id, "LLM", name, None, None, iso(datetime.now(UTC)), model=model)
+        tokens = {f"{kind}_tokens": getattr(usage, f"{kind}_tokens") for kind in TOKEN_TYPES}
+        tokens["cache_write_1h_tokens"] = getattr(usage, "cache_write_1h_tokens", 0)
+        reasoning = getattr(usage, "reasoning_tokens", 0)
+        reported = getattr(usage, "reported_cost_usd", None)
+        subscription = getattr(usage, "subscription", False) or provider in SUBSCRIPTION_PROVIDERS
+        sp.attrs.update(provider=provider, reasoning_tokens=reasoning, reported_cost_usd=reported,
+                        llm_calls=usage.calls or 1)
+        breakdown = getattr(usage, "by_model", {})
+        if breakdown and not replay:
+            sp.attrs["by_model"] = breakdown
+        actor = CURRENT_ACTOR.get()
+        tenant = actor.tenant_id if actor and actor.actor != "legacy_static" else None
+
+        def write(c: Any) -> None:
+            if replay:
+                sp.attrs.update(
+                    basis="replay", replay=True, reasoning_tokens=0, reported_cost_usd=None,
+                    **{f"recorded_{key}": getattr(usage, f"recorded_{key}", 0) or value for key, value in tokens.items()},
+                    recorded_reasoning_tokens=getattr(usage, "recorded_reasoning_tokens", 0) or reasoning,
+                )
+                recorded = getattr(usage, "recorded_by_model", {}) or breakdown
+                if recorded:
+                    sp.attrs["recorded_by_model"] = recorded
+            else:
+                for key, count in tokens.items():
+                    if key == "cache_write_1h_tokens":
+                        sp.attrs[key] = count
+                    else:
+                        setattr(sp, key, count)
+                job = c.execute("SELECT tenant_id FROM jobs WHERE job_id=?", (trace_id,)).fetchone()
+                pricing = self.pricing.effective(c, tenant or (job[0] if job else "default")) if self.pricing else None
+                cost = pricing.usage_cost(usage, provider=provider) if pricing else None
+                if cost is not None:
+                    sp.cost_usd = cost
+                    sp.attrs.update(pricing_version=pricing.version)
+                    if breakdown:
+                        sp.attrs["price_rates_by_model"] = {m: pricing.rates(m, provider=provider) for m in breakdown}
+                    else:
+                        sp.attrs["price_rates"] = pricing.rates(model, provider=provider)
+                else:
+                    sp.attrs["cost_unavailable"] = True
+                if subscription:
+                    sp.attrs["cost_basis"] = "SUBSCRIPTION (imputed at list API price)"
+                if cost is None and breakdown:
+                    sp.attrs["basis"] = "unpriced"
+                elif reported is not None and (not subscription or cost is None):
+                    sp.attrs["basis"] = "reported"
+                elif cost is None:
+                    sp.attrs["basis"] = "unpriced"
+                else:
+                    sp.attrs["basis"] = "imputed" if subscription else "billed"
+            self._write(c, sp, duration_ms)
+
+        await self.store.tx(write)
 
     @staticmethod
     def _write(c: Any, sp: Span, duration_ms: int) -> None:
@@ -132,9 +347,9 @@ class SpanRecorder:
             (sp.span_id, sp.trace_id, sp.parent_span_id, sp.node_id, sp.kind, sp.name, sp.model, sp.effort,
              sp.input_tokens, sp.cache_write_tokens, sp.cache_read_tokens, sp.output_tokens, sp.cost_usd,
              sp.started_at, iso(datetime.now(UTC)), duration_ms, sp.status, json.dumps(sp.attrs, default=str)))
-        if sp.kind == "LLM":
-            c.execute("UPDATE jobs SET spent_usd=spent_usd+?, llm_calls=llm_calls+1 WHERE job_id=?",
-                      (sp.cost_usd, sp.trace_id))
+        if sp.kind == "LLM" and sp.attrs.get("basis") != "replay":
+            c.execute("UPDATE jobs SET spent_usd=spent_usd+?, llm_calls=llm_calls+? WHERE job_id=?",
+                      (sp.cost_usd, sp.attrs.get("llm_calls", 1), sp.trace_id))
 
 
 def interrupt_orphan_calls(c: Any) -> list[str]:
@@ -243,22 +458,38 @@ def cost_report(c: Any, job_id: str, *, pricing: Pricing | None = None) -> dict[
     """
     default_pv = pricing.version if pricing else None
     calls: list[dict[str, Any]] = []
+    total_runs = 0
     for s in _rows(c, "SELECT span_id,span_kind,name,model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,"
                       "cost_usd,attrs FROM telemetry_spans WHERE trace_id=? ORDER BY started_at, span_id", (job_id,)):
         a = _json_obj(s["attrs"])
         if s["span_kind"] == "LLM":
             u = {"input_tokens": s["input_tokens"], "output_tokens": s["output_tokens"],
                  "cache_read_tokens": s["cache_read_tokens"], "cache_write_tokens": s["cache_write_tokens"],
-                 "cost_usd": s["cost_usd"], "cost_unavailable": a.get("cost_unavailable"),
-                 "pricing_version": a.get("pricing_version"), "cost_basis": a.get("cost_basis"),
-                 "replay": a.get("replay") or a.get("replayed"), "cache_hit": a.get("cache_hit")}
-            calls.append({"model": s["model"] or "unknown", "runs": 1, "usage": u})
+                 "cost_usd": s["cost_usd"], **a}
+            models = [s["model"] or "unknown"]
         elif isinstance(a.get("specialist_usage"), dict) and a["specialist_usage"].get("llm_calls"):
             u = dict(a["specialist_usage"])
             u.setdefault("replay", a.get("replay") or a.get("replayed"))
             models = u.get("models") or ["unknown"]
+        else:
+            continue
+        runs = int(u.get("llm_calls") or 1)
+        total_runs += runs
+        replay = u.get("replay") or u.get("replayed") or u.get("basis") == "replay"
+        breakdown = u.get("recorded_by_model" if replay else "by_model")
+        if breakdown:
+            for m, tokens in breakdown.items():
+                per = {**u, **(dict.fromkeys(tokens, 0) if replay else tokens)}
+                if not replay:
+                    rates = (u.get("price_rates_by_model") or {}).get(m)
+                    if rates is None and pricing is not None:
+                        rates = pricing.rates(m, provider=u.get("provider"))
+                    per["cost_unavailable"] = rates is None
+                    per["cost_usd"] = (sum(cost_by_type(rates, **tokens).values()) if rates is not None else None)
+                calls.append({"model": m, "runs": runs, "usage": per})
+        else:
             for m in models:
-                calls.append({"model": m, "runs": int(u["llm_calls"]) if len(models) == 1 else 1, "usage": u})
+                calls.append({"model": m, "runs": runs if len(models) == 1 else 1, "usage": u})
     groups: dict[str, dict[str, Any]] = {}
     for call in calls:
         u = call["usage"]
@@ -297,7 +528,7 @@ def cost_report(c: Any, job_id: str, *, pricing: Pricing | None = None) -> dict[
         st = combine({m["status"] for m in models})
         priced = round(sum(m["priced_subset_usd"] for m in models), 8)
         total = {"status": st, "cost_usd": priced if st in ("MEASURED", "ESTIMATE") else None, "priced_subset_usd": priced,
-                 "runs": sum(m["runs"] for m in models),
+                 "runs": total_runs,
                  "reason": "; ".join(sorted({m["reason"] for m in models if m["reason"]})) or None,
                  "pricing_versions": sorted({v for m in models for v in m["pricing_versions"]})}
     return {"job_id": job_id, "statuses": list(COST_STATUSES), "models": models, "total": total}

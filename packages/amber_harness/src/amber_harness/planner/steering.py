@@ -10,7 +10,7 @@ from amber_connectors_sdk.tools import ToolFailure
 from amber_harness import core
 from amber_harness.brand import PRODUCT_NAME
 from amber_harness.budget_guard import BudgetExceeded
-from amber_harness.planner.adaptive import adaptive_planner_enabled, plan_adaptive
+from amber_harness.planner.adaptive import MAX_PLAN_REVISIONS, adaptive_planner_enabled, plan_adaptive
 
 _DATE = re.compile(r"\b(?:need(?:-by)? date|required on[- ]site date)\b", re.I)
 _ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
@@ -93,6 +93,12 @@ async def _steer_revision(engine, job_id: str, instruction: str, confirm: bool, 
     row = await engine.store.read(lambda c: dict(core.job_row(c, job_id)))
     if row["status"] in TERMINAL_STATUSES:
         raise ToolFailure("CONFLICT", f"Job is {row['status']}; steering cannot apply to a finished job", job_id=job_id)
+    revisions = await engine.store.read(lambda c: c.execute(
+        "SELECT COUNT(*) FROM event_log WHERE job_id=? AND event_type='PLAN_REVISED'", (job_id,)).fetchone()[0])
+    if revisions >= MAX_PLAN_REVISIONS:  # bounded replanning: refused BEFORE any model call, the job is untouched
+        raise ToolFailure("CONFLICT", f"this job has been re-planned {revisions} times (limit {MAX_PLAN_REVISIONS}); "
+                          "no further model replans are made. Cancel and create a new job, or steer with a date patch.",
+                          job_id=job_id)
     gate = engine.authority_gate(job_id=job_id, actor=requested_by)
     spec = json.loads(row["goal_spec"])
     cb = engine.budget_guard.for_job(job_id)

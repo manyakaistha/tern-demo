@@ -82,8 +82,8 @@ async def start(w: World, name: str, router, ident: Identity | None = None, *, s
 
 
 @pytest.fixture
-def router(monkeypatch):
-    return replay_router(monkeypatch)
+def router(monkeypatch, tmp_path):
+    return replay_router(monkeypatch, harness.stage_frozen_replay(tmp_path / "replay"))
 
 
 @pytest.fixture
@@ -290,6 +290,220 @@ async def test_unguarded_contradictory_specialists_are_rejected_by_the_validator
 
 
 # ================================================================================ run a planned unfamiliar job end to end
+def reminder_ir(*, stop=True):
+    """Sonnet-shaped event-wait loop, with the explicit stop predicate optionally enabled."""
+    import copy
+    parsed, why = ir_mod.normalize_ir(copy.deepcopy(scenarios.PLAN_A))
+    assert parsed, why
+    loop = next(n for n in parsed["nodes"] if n["type"] == "loop")
+    loop["params"]["body"][0].update(type="wait.event", params={
+        "where": {"kind": "confirmation"}, "reply_to": "email_pm", "timeout_after": {"days": 3}})
+    if stop:
+        loop["params"]["until_event"] = "gap"
+    return parsed
+
+
+async def start_reminders(world, *, stop=True):
+    plan, errors = finalize(reminder_ir(stop=stop), goal_text=scenarios.GOAL_A,
+                            goal_spec={}, catalog=ok_catalog())
+    assert plan is not None and errors == [], errors
+    job, _ = await world.engine.create_job(goal_text=scenarios.GOAL_A, goal_spec={}, client_request_id="reminder-stop")
+    await world.engine.submit_plan(job, plan)
+    await world.engine.run_until_quiescent()
+    await approve_open(world.engine, job)
+    await world.engine.run_until_quiescent()
+    return job
+
+
+async def confirmation(world, job, *, reply=None, target_job=None):
+    output = rows(world.tmp / "harness.db", "SELECT output_ref FROM dag_nodes WHERE job_id=? AND node_id='email_pm'", job)[0][0]
+    message_id = json.loads(world.engine.store.blobs.get(output))["message_id"]
+    return await world.engine.submit_external_event(job_id=target_job or job, event_kind="webhook", dedupe_key="confirmation",
+        payload={"kind": "confirmation", "in_reply_to": reply or message_id})
+
+
+async def test_plain_event_wait_loop_does_not_stop_after_confirmation(world):
+    """Structural acceptance alone misses the goal: an ordinary loop still asks to send after an event."""
+    job = await start_reminders(world, stop=False)
+    await confirmation(world, job)
+    await world.engine.run_until_quiescent()
+    for expected in (2, 3):
+        assert len(await open_tickets(world.engine, job)) == 1
+        await approve_open(world.engine, job)
+        await world.engine.run_until_quiescent()
+        assert world.mail_count() == expected  # both reminders send after confirmation, without advancing time
+    assert (await world.engine.job_state(job))["status"] == "SUCCEEDED"
+
+
+async def test_confirmation_already_logged_before_the_loop_opens_is_not_lost(world):
+    job = await start_reminders(world)
+    # Use a second guarded job whose event is received before any event wait has been registered.
+    parsed = reminder_ir()
+    plan, errors = finalize(parsed, goal_text=scenarios.GOAL_A, goal_spec={}, catalog=ok_catalog())
+    assert not errors
+    # A separate job uses a goal-scoped event predicate, with no email correlation required.
+    for n in plan["nodes"]:
+        if n["type"] == "wait.event":
+            n["params"].pop("reply_to")
+    second, _ = await world.engine.create_job(goal_text=scenarios.GOAL_A, goal_spec={}, client_request_id="early-event")
+    await world.engine.submit_plan(second, plan)
+    await world.engine.submit_external_event(job_id=second, event_kind="webhook", dedupe_key="early",
+                                             payload={"kind": "confirmation"})
+    await world.engine.run_until_quiescent()
+    await approve_open(world.engine, second)
+    await world.engine.run_until_quiescent()
+    assert (await world.engine.job_state(second))["status"] == "SUCCEEDED"
+    assert statuses(world, second)["nudge_mail__i1"] == "SKIPPED"
+    assert statuses(world, job)["gap__i1"] == "WAITING"
+
+
+async def test_guarded_loop_revision_rewrites_stop_references_and_ignores_renaming(world):
+    job = await start_reminders(world)
+    plan, errors = finalize(reminder_ir(), goal_text=scenarios.GOAL_A, goal_spec={}, catalog=ok_catalog())
+    assert not errors
+    names = {n["id"]: "r_" + n["id"] for n in plan["nodes"]}
+    renamed = {"nodes": [{**n, "id": names[n["id"]], "params": revision._ref_rewrite(n["params"], names)}
+                          for n in plan["nodes"]], "edges": [[names[a], names[b]] for a, b in plan["edges"]]}
+    out = await world.engine.revise_plan(job, renamed, reason="Equivalent node names", requested_by="pm", catalog=ok_catalog())
+    assert out["changed"] is False
+    for n in plan["nodes"]:
+        if n["type"] == "wait.event":
+            n["params"]["timeout_after"] = {"days": 2}
+    out = await world.engine.revise_plan(job, plan, reason="Shorter bounded wait", requested_by="pm", catalog=ok_catalog())
+    assert out["changed"] is True
+    await world.engine.run_until_quiescent()
+    await confirmation(world, job)
+    eng = await world.restart()
+    await eng.run_until_quiescent()
+    assert world.mail_count() == 1 and (await eng.job_state(job))["status"] == "SUCCEEDED"
+    assert await eng.store.read(lambda c: core.verify_resume(c, job))
+
+
+@pytest.mark.parametrize("phase", ["waiting", "timeout_ready", "approval_open", "approved", "second_round"])
+async def test_confirmation_stops_reminders_and_survives_restart(world, phase):
+    job = await start_reminders(world)
+    eng = world.engine
+    old_ticket = None
+    expected_mail = 1
+    if phase != "waiting":
+        world.clock.advance(days=3, minutes=1)
+        if phase != "timeout_ready":
+            await eng.run_until_quiescent()
+            [old_ticket] = await open_tickets(eng, job)
+        if phase in {"approved", "second_round"}:
+            await approve_open(eng, job)
+        if phase == "second_round":
+            await eng.run_until_quiescent()
+            assert world.mail_count() == 2
+            expected_mail = 2
+    await confirmation(world, job)
+    eng = await world.restart()
+    await eng.run_until_quiescent()
+    assert world.mail_count() == expected_mail
+    assert (await eng.job_state(job))["status"] == "SUCCEEDED"
+    assert await open_tickets(eng, job) == []
+    assert statuses(world, job)["nudge_mail__i2"] == "SKIPPED"
+    if old_ticket and phase == "approval_open":
+        with pytest.raises(EngineError):
+            await eng.resolve_hitl(hitl_id=old_ticket["hitl_id"], decision_nonce=old_ticket["decision_nonce"],
+                                   decision="approve", resolved_by="pm")
+    assert await eng.store.read(lambda c: core.verify_resume(c, job))
+    world.clock.advance(days=30)
+    await eng.run_until_quiescent()
+    assert world.mail_count() == expected_mail
+
+
+async def test_unrelated_confirmations_do_not_stop_the_loop_and_timeouts_are_bounded(world):
+    job = await start_reminders(world)
+    other, _ = await world.engine.create_job(goal_text="Other job", goal_spec={}, client_request_id="other")
+    await confirmation(world, job, target_job=other)
+    await confirmation(world, job, reply="unrelated-message")
+    await world.engine.run_until_quiescent()
+    assert statuses(world, job)["gap__i1"] == "WAITING"
+    for expected in (2, 3):
+        world.clock.advance(days=3, minutes=1)
+        await world.engine.run_until_quiescent()
+        assert world.mail_count() == expected - 1
+        assert len(await open_tickets(world.engine, job)) == 1
+        await approve_open(world.engine, job)
+        await world.engine.run_until_quiescent()
+        assert world.mail_count() == expected
+    assert (await world.engine.job_state(job))["status"] == "SUCCEEDED"
+    assert await world.engine.store.read(lambda c: core.verify_resume(c, job))
+
+
+async def test_confirmation_after_effect_claim_prevents_ledger_prepare(world, monkeypatch):
+    job = await start_reminders(world)
+    eng = world.engine
+    world.clock.advance(days=3, minutes=1)
+    await eng.run_until_quiescent()
+    await approve_open(eng, job)
+    entered, release = asyncio.Event(), asyncio.Event()
+    handler = eng.handlers["effect.email"]
+    original = handler.run
+
+    async def pause_before_dispatch(ctx, params):
+        entered.set()
+        await release.wait()
+        return await original(ctx, params)
+
+    monkeypatch.setattr(handler, "run", pause_before_dispatch)
+    runner = asyncio.create_task(eng.run_until_quiescent())
+    try:
+        await asyncio.wait_for(entered.wait(), 10)
+        assert statuses(world, job)["nudge_mail__i1"] == "RUNNING"
+        await confirmation(world, job)
+    finally:
+        release.set()
+        await runner
+    assert world.mail_count() == 1 and (await eng.job_state(job))["status"] == "SUCCEEDED"
+    assert rows(world.tmp / "harness.db", "SELECT COUNT(*) FROM idempotency_ledger WHERE job_id=?", job) == [(1,)]
+    assert await eng.store.read(lambda c: core.verify_resume(c, job))
+
+
+async def test_confirmation_preserves_an_in_flight_send_and_stops_later_reminders(world):
+    job = await start_reminders(world)
+    eng = world.engine
+    world.clock.advance(days=3, minutes=1)
+    await eng.run_until_quiescent()
+    await approve_open(eng, job)
+    slow = SlowMail(world.mail)
+    eng.connectors["email"] = slow
+    runner = asyncio.create_task(eng.run_until_quiescent())
+    try:
+        await asyncio.wait_for(slow.entered.wait(), 10)
+        await confirmation(world, job)
+        assert statuses(world, job)["nudge_mail__i1"] == "RUNNING"
+        assert statuses(world, job)["done"] == "PENDING", "completion must still wait for the in-flight send"
+    finally:
+        slow.release.set()
+        await runner
+    assert world.mail_count() == 2
+    assert statuses(world, job)["nudge_mail__i1"] == "SUCCEEDED"
+    assert statuses(world, job)["nudge_mail__i2"] == "SKIPPED"
+    assert (await eng.job_state(job))["status"] == "SUCCEEDED"
+    eng = await world.restart()
+    await eng.run_until_quiescent()
+    assert world.mail_count() == 2 and await eng.store.read(lambda c: core.verify_resume(c, job))
+
+
+@pytest.mark.parametrize("mutation", ["missing", "timer", "not_entry", "parallel"])
+def test_until_event_rejects_unsafe_loop_shapes(mutation):
+    parsed = reminder_ir()
+    loop = next(n for n in parsed["nodes"] if n["type"] == "loop")
+    body = loop["params"]["body"]
+    if mutation == "missing":
+        loop["params"]["until_event"] = "absent"
+    elif mutation == "timer":
+        body[0]["type"] = "wait.timer"
+    elif mutation == "not_entry":
+        body[0]["after"] = ["approve_nudge"]
+    else:
+        body[1]["after"] = ["parties"]
+    plan, errors = finalize(parsed, goal_text=scenarios.GOAL_A, goal_spec={}, catalog=ok_catalog())
+    assert plan is None and any(e.startswith("V8") for e in errors), errors
+
+
 async def test_unfamiliar_job_runs_waits_days_and_sends_each_effect_once_only_after_its_approval(router, world):
     eng = world.engine
     job, res = await start(world, "a_unfamiliar_job_waits_and_loop", router)
@@ -655,10 +869,12 @@ async def test_context_discovery_is_scoped_to_tenant_and_project_and_needs_read_
 
 
 # ================================================================================ F46: the frozen held-out suite
-def test_held_out_suite_is_frozen():
+def test_held_out_suite_is_frozen(tmp_path):
     assert harness.frozen_problems() == [], "held-out scenarios / replay answers changed; re-freeze is an owner action"
     keys = {n: harness.key_for(n, Identity()) for n in scenarios.SCENARIOS}
-    assert all((harness.REPLAY_DIR / f"{k}.json").is_file() for k in keys.values()), "a replay fixture is missing: --write"
+    replay = harness.stage_frozen_replay(tmp_path / "replay")
+    assert all((replay / f"{k}.json").is_file() for k in keys.values()), "a replay fixture is missing"
+    assert {json.loads(p.read_text())["scenario"] for p in harness.REPLAY_DIR.glob("*.json")} == set(keys)
     assert len(set(keys.values())) == len(keys)
 
 

@@ -165,12 +165,14 @@ def seed_database(path: str | Path, fixture: str | Path | None = None) -> bool:
     """Seed ``path`` if it is empty. Returns True if it wrote anything. Never reseeds a seeded DB."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, isolation_level=None)
+    conn = sqlite3.connect(path, isolation_level=None, timeout=10)
     try:
-        conn.execute("PRAGMA journal_mode=DELETE")
+        # Check "already seeded" BEFORE touching the journal mode: a restarted server must not need the exclusive lock a
+        # WAL -> DELETE switch takes while sibling servers (mcp-email, mcp-vendor-intel) hold the same db open.
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='erp_meta'").fetchone() and \
                 conn.execute("SELECT 1 FROM erp_meta WHERE key='seeded_from'").fetchone():
             return False
+        conn.execute("PRAGMA journal_mode=DELETE")
         conn.execute("BEGIN")
         try:
             _build(conn, load_scenario(fixture))

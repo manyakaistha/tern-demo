@@ -98,7 +98,7 @@ async def resolve_hitl(engine, **args):
     if guard is None:
         return await engine.resolve_hitl(**args)
 
-    owner, thread_id, action_id, binding, typed = guard
+    owner, thread_id, action_id, binding, typed, *auto = guard
     deferred = await engine.store.read(lambda c: _deferred_plan(c, args["hitl_id"]))
     planner = engine.intake_planner
     if deferred is not None:
@@ -133,6 +133,8 @@ async def resolve_hitl(engine, **args):
             **result, "receipt_id": action_id, "action_id": action_id,
             "kind": action["kind"], "dispatch_receipts": dispatch, "recorded_at": now,
         }
+        if auto and auto[0]:  # Unrestricted mode executed this without a typed/tapped confirmation
+            receipt.update(auto_approved=True, resolved_by=args["resolved_by"])
         c.execute("UPDATE assistant_actions SET state='done', receipt=? WHERE id=?",
                   (json.dumps(receipt), action_id))
         effects = _effects(_packet(ticket))
@@ -437,3 +439,30 @@ def review(ticket, action, *, context=None):
     consequence = money_consequence(ticket) if action.get("kind") == "approve" else action["consequence"]
     citations = json.loads(ticket["citation_ids"] or "[]")
     return {"facts": facts, "details": details, "consequence": consequence, "citation_ids": citations}
+
+
+def connector_label(call):
+    return f"{call['tool'].replace('_', ' ').strip().capitalize()} in {call['label']}"  # post_message -> Post message in Slack
+
+
+def connector_consequence(call):
+    arguments = json.dumps(call["arguments"], sort_keys=True, ensure_ascii=False)
+    return state.short(f"Calls {call['tool']} on {call['label']} with {arguments}. This runs once and is not undone.", 600)
+
+
+def connector_review(action):
+    """The exact call the confirmation releases: tool, connection and every argument."""
+    facts = [f"{action['label']}.", action["consequence"]]
+    details = [f"Connection: {action['connection_id']}", f"Tool: {action['tool']}"] + [
+        f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in sorted(action["arguments"].items())
+    ]
+    return {"facts": facts, "details": details, "consequence": action["consequence"], "citation_ids": []}
+
+
+def connector_receipt(action_id, call, result, *, auto):
+    return {
+        "receipt_id": action_id, "action_id": action_id, "kind": "connector_call",
+        "connection_id": call["connection_id"], "connector": call["connector"], "tool": call["tool"],
+        **{key: result.get(key) for key in ("ok", "is_error", "text", "outcome_unknown", "called_at")},
+        "auto_approved": auto, **({"resolved_by": "script:unrestricted-mode"} if auto else {}),
+    }

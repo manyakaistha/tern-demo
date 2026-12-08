@@ -80,6 +80,7 @@ def build_error_envelope(
     code: ErrorCode,
     message: str,
     retryable: bool = False,
+    warnings: list[dict[str, Any]] | None = None,
     job_id: str | None = None,
     latency_ms: int = 0,
 ) -> dict[str, Any]:
@@ -87,5 +88,5 @@ def build_error_envelope(
         server=server, tool=tool, tool_version=tool_version, input_obj=input_obj, result={},
         status="ERROR", error={"code": code, "message": message[:2000], "retryable": retryable},
         confidence={"score": 0.0, "band": "LOW", "method": "deterministic", "components": {}},
-        job_id=job_id, latency_ms=latency_ms,
+        warnings=warnings, job_id=job_id, latency_ms=latency_ms,
     )

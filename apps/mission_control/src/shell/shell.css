@@ -493,3 +493,27 @@
 }
 @keyframes palette-in { from { opacity: 0; translate: 0 -8px; scale: .98; } }
 @keyframes palette-fade { from { opacity: 0; } }
+/* Persistent fictional-data disclosure (not dismissable); sits beside the other topbar tools. */
+.demo-data-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--raised-edge);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  box-shadow: var(--raised-compact);
+  color: var(--text-2);
+  font-size: var(--type-12);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: help;
+  flex: none;
+}
+.demo-data-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex: none; }
+@media (max-width: 1080px) { .demo-data-chip { padding-inline: var(--s-2); } }
+@media (max-width: 1500px) {
+  .topbar-search { min-width: 0; }
+  .topbar-search kbd { display: none; }
+}

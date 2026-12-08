@@ -119,7 +119,7 @@ def main() -> int:
               f"chat answers {prompt!r}", (reply["text"], reply.get("guard")))
         print("     ->", reply["text"][:160])
     why = chat("Why is this supplier recommended?", thread)
-    check("Meridian" in why["text"], "after Revision B the recommendation is Meridian (V-B)", why["text"])
+    check("Tarnhollow" in why["text"], "after Revision B the recommendation is Tarnhollow (V-B)", why["text"])
 
     staged = chat("Stage the award approval", thread)
     approvals = [a for a in staged.get("actions", []) if a.get("kind") == "approve"]

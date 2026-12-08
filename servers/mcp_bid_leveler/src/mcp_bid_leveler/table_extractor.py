@@ -23,6 +23,7 @@ from amber_specialist_common.tech import tech_hits
 from mcp_bid_leveler.amounts import AmountNote, to_whole_usd
 from mcp_bid_leveler.drafts import ExtractionDraft, ExtractRequest, LeadDraft, LineDraft, Ref
 from mcp_bid_leveler.lead_time import parse_lead_time
+from mcp_bid_leveler.revisions import revision_sources
 from mcp_bid_leveler.scope import sweep_scope
 
 TEXT_LINE = re.compile(r"^(\d+)\s+(.+?)\s+(\(?[-−]?\s*\$?\s*[-−]?\d[\d,]*(?:\.\d+)?\)?)$")
@@ -33,31 +34,6 @@ TOTAL_DESC = re.compile(r"^\s*(?:grand\s+|sub\s*)?total\b", re.I)
 ALIAS_LABEL = re.compile(r"^\s*(?:equipment|item|package|reference|offered equipment)\s*:\s*(?P<a>\S.*?)\s*$", re.I)
 ITEM_TOKEN = re.compile(r"\bItem\s*#\s*[\w.-]+", re.I)
 REV = re.compile(r"\bRev(?:ision)?\.?\s*([A-Z])\b")
-REV_TITLE = re.compile(r"\b(?:quotation|quote)\s+Rev(?:ision)?\.?\s*([A-Z])\b", re.I)
-CARRY_FORWARD = re.compile(
-    r"\ball other terms of Rev(?:ision)?\.?\s*([A-Z])\s+(?:remain|are) unchanged\b", re.I)
-
-
-def _revision_sources(src: SourceSet, rev: str | None) -> tuple[SourceSet, SourceSet | None]:
-    """Use explicitly referenced prior revisions only as evidence for unchanged terms.
-
-    Evidence indices stay tied to the original input refs. A carry-forward statement
-    alone cannot establish any value when the prior quotation is absent.
-    """
-    prior = next((m[1].upper() for u in src.units if (m := CARRY_FORWARD.search(u.text))), None)
-    if prior is None or prior == rev:
-        return src, None
-    archived = {u.doc for u in src.units if u.kind in ("block", "cell") and
-                any(m[1].upper() == prior for m in REV_TITLE.finditer(u.text))}
-    if not archived or len(archived) == len(src.docs):
-        return src, None
-
-    def select(prior_only: bool) -> SourceSet:
-        docs = [d if (i in archived) == prior_only else {"artifact_id": d["artifact_id"]}
-                for i, d in enumerate(src.docs)]
-        return SourceSet(docs, src.refs)
-
-    return select(False), select(True)
 
 
 def _amount_col(cols: list[str]) -> str | None:
@@ -209,7 +185,7 @@ class TableExtractor:
     # ------------------------------------------------------------------ Extractor protocol
     async def extract(self, src: SourceSet, req: ExtractRequest) -> ExtractionDraft:
         self._amount_notes = []
-        current, prior = _revision_sources(src, req.rev)
+        current, prior = revision_sources(src, req.rev)
         out = self._extract(current, req)
         if prior is not None:
             older = self._extract(prior, req)

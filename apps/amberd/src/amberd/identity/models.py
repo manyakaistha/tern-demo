@@ -16,6 +16,7 @@ class Role(StrEnum):
 
 class Permission(StrEnum):
     READ = "read"
+    USAGE_READ = "usage:read"
     SEND_MESSAGE = "send_message"
     UPDATE_RECORD = "update_record"
     ISSUE_ORDER = "issue_order"

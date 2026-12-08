@@ -19,6 +19,7 @@ from amber_connectors_sdk.tools import ToolFailure
 
 from mcp_email.guard import GuardedMail, RecipientPolicy
 from mcp_email.inbound import _connect
+from mcp_email.live import LiveAccount, LiveMailbox
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 500
@@ -26,12 +27,15 @@ MAX_LIMIT = 500
 
 class EmailStore:
     def __init__(self, db: str | Path, *, blob_dir: str | Path | None = None, erp_db: str | Path | None = None,
-                 chaos_file: str | Path | None = None) -> None:
+                 chaos_file: str | Path | None = None, account: LiveAccount | None = None) -> None:
         _connect(db).close()  # creates mail.db + the connector-private mail_inbound table before the actor opens it
         self.mail = SandboxMail(db)
         self.guarded = GuardedMail(self.mail, RecipientPolicy(erp_db))
         self.blobs = BlobStore(blob_dir)
         self.chaos_file = Path(chaos_file) if chaos_file else None
+        # Live mode: a real IMAP/SMTP mailbox replaces the sandbox provider; the recipient guard stays in front of it.
+        self.live = LiveMailbox(account, Path(db).with_suffix(".live.db"), blobs=self.blobs,
+                                chaos_file=chaos_file) if account else None
         self._closed = False
 
     def close(self) -> None:
@@ -56,6 +60,8 @@ class EmailStore:
             if not self.blobs.exists(aid):
                 raise ToolFailure("NOT_FOUND", f"attachment {aid} is not in the vault blob store")
         self.guarded.policy.check(a["to_addrs"])  # refuse BEFORE chaos or any write
+        if self.live is not None:
+            return await self.live.send_email(a)
         self._consume_chaos()
         try:
             return await self.guarded.send_email(
@@ -67,10 +73,14 @@ class EmailStore:
                                                 "idempotency_key", retryable=True) from e
 
     async def lookup_send(self, idempotency_key: str) -> dict[str, Any]:
+        if self.live is not None:
+            return await self.live.lookup_send(idempotency_key)
         return await self.guarded.lookup_send(idempotency_key=idempotency_key)
 
     async def list_inbound(self, since_cursor: str | None = None, thread_id: str | None = None,
                            limit: int | None = None) -> dict[str, Any]:
+        if self.live is not None:
+            return await self.live.list_inbound(since_cursor, thread_id, limit)
         after = 0
         if since_cursor is not None:
             if not since_cursor.isdigit():

@@ -15,7 +15,7 @@ This roadmap turns Amber Computer from a verified sandbox workflow engine into e
 - [x] Optional submittal reply-to-ERP update loop on sandbox events (`submittal_replies.py`, `evals/test_r1_reply_loop.py`)
 - [x] Bounded opt-in catalog planner (`planner/catalog_planner.py`, `planner/plan_validator.py`)
 - [x] Simulated-days deadline, reminder, escalation, revision, outage, and `SIGKILL` recovery (`evals/test_r1_days_scenario.py`)
-- [x] Static bearer auth, inbound MCP server, and Mission Control supervision UI (`apps/amberd/`, `apps/mission_control/`)
+- [x] Static bearer auth, inbound MCP server, and the Tern supervision UI (`apps/amberd/`, `apps/mission_control/`; Tern was called Mission Control)
 
 ## Parallel delivery waves
 
@@ -31,7 +31,7 @@ Independent projects run in parallel using isolated git worktrees and disjoint f
 | **Wave B (After E1+E2+E3)** | [E5](E5-outbound-reconcile-notify.md) | Approved outbound via official Gmail MCP, uncertain-send reconciliation, multi-turn mail, official Slack MCP / Teams, official M365/Outlook MCP scaffold, fault suite | 17, 20, 21, 22, 23, 24, 64 | E1, E2, E3 |
 | **Wave B (After E2+E5)** | [E6](E6-construction-workflows.md) | Submittal closure, RFQ, PDF/XLSX/email-text quotes, bid leveling, disagreements, budgets/dates, PO issue/ack/delivery, domain completion | 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 | E2, E5 |
 | **Wave B (After E1+E3)** | [E7](E7-adaptive-planning.md) | Capability catalog, unfamiliar-job planning, typed waits/loops, structural replanning, approval invalidation, safe cancel, context discovery, missing-info resume, capability-gap handoff, held-out eval harness | 37, 38, 39, 40, 41, 42, 43, 44, 45, 46 | E1, E3 |
-| **Wave C (UI + Adapters)** | [E8](E8-mission-control-ux.md) | Enterprise Mission Control UX: onboarding, plain-language jobs, plan review, exception supervision, health/reconciliation/quarantine inboxes, timeline, searchable evidence, assignments, audit exports, resilient UI states | 1, 2, 3, 4, 5, 47, 48, 49, 50, 51, 52, 53, 54, 55 | E1, E2, E5 (UI components can start in parallel against typed API contracts) |
+| **Wave C (UI + Adapters)** | [E8](E8-mission-control-ux.md) | Enterprise Tern (formerly Mission Control) UX: onboarding, plain-language jobs, plan review, exception supervision, health/reconciliation/quarantine inboxes, timeline, searchable evidence, assignments, audit exports, resilient UI states | 1, 2, 3, 4, 5, 47, 48, 49, 50, 51, 52, 53, 54, 55 | E1, E2, E5 (UI components can start in parallel against typed API contracts) |
 | **Wave C (After E1+E3)** | [E9](E9-enterprise-adapters.md) | Official Remote MCP integrations (Atlassian Jira MCP, Linear MCP, Procore/ACC/SAP/NetSuite/P6 MCP-first with API fallback), controlled approval-gated portal fallback | 59, 60, 61 | E1, E3 |
 
 ## Official Remote MCP-first integration policy
@@ -40,7 +40,7 @@ Prefer each vendor's official Remote MCP Server over Streamable HTTP instead of 
 - **Gmail:** Official Google Workspace Gmail MCP Server (`https://gmailmcp.googleapis.com/mcp/v1` and `/mcp/v1self`, per [Google's official guide](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)).
 - **Slack:** Official Slack MCP Server (`https://api.slack.com/`).
 - **Atlassian (Jira & Confluence):** Official Atlassian Rovo Remote MCP Server (`https://mcp.atlassian.com/v2/mcp`, per [Atlassian docs](https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/)).
-- **Linear:** Official Linear Remote MCP Server ([Linear MCP guide](https://linear.app/docs/mcp-server)).
+- **Linear:** Official Linear Remote MCP Server ([Linear MCP guide](https://linear.app/docs/mcp)).
 - **Microsoft 365 / Outlook:** Official Microsoft 365 / Agent 365 MCP Servers ([Microsoft Learn MCP catalog](https://learn.microsoft.com/)).
 - **Procore / ACC / SAP / NetSuite / P6:** Connect via official/enterprise remote MCP endpoint when available; use direct REST API adapter only as fallback where no official MCP server exists.
 

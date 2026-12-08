@@ -19,7 +19,7 @@ Construction enterprises run heterogeneous systems of record (Procore, Autodesk 
    - Wrap E3's Remote Streamable-HTTP MCP client with tenant/project scoping (E1), side-effect classification, idempotency/reconciliation hooks, and raw-source evidence capture.
 2. **Official Jira & Linear Remote MCP integrations (`trackers.py`, Feature 60):**
    - **Atlassian Jira & Confluence:** Connect via the official **Atlassian Rovo Remote MCP Server** (`https://mcp.atlassian.com/v2/mcp`, per [Atlassian docs](https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/)).
-   - **Linear:** Connect via the official **Linear Remote MCP Server** (per [Linear MCP guide](https://linear.app/docs/mcp-server)).
+   - **Linear:** Connect via the official **Linear Remote MCP Server** (per [Linear MCP guide](https://linear.app/docs/mcp)).
    - Emit traceable, idempotent tickets/updates on durable job transitions (escalations, exceptions, capability gaps) without displacing the procurement system of record.
 3. **Construction systems of record — MCP-first with API fallback (`construction.py`, Feature 59):**
    - Support customer-configured official/hosted MCP server endpoints for Procore (submittals/RFIs/commitments), Autodesk ACC, SAP/NetSuite (PO draft/issue/receipt), and Primavera P6 (activity dates/float), with typed mapping contracts and a direct API fallback interface only where a customer's system has no MCP server.

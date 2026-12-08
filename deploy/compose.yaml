@@ -1,0 +1,41 @@
+services:
+  amber:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: amber-computer:${AMBER_IMAGE_TAG:-local}
+    restart: unless-stopped
+    init: true
+    mem_limit: 4g
+    cpus: 2.0
+    pids_limit: 256
+    environment:
+      AMBER_ENV: production
+      AMBER_STATE_DIR: ${AMBER_STATE_DIR:?Set AMBER_STATE_DIR to an absolute persistent host directory}
+      AMBER_SECRETS_FILE: /run/secrets/amber.env
+      AMBER_DEPLOY_SERVERS_FILE: /run/secrets/servers.yaml
+      AMBER_REQUIRED_SERVERS: ${AMBER_REQUIRED_SERVERS:-mcp-doc-parser,mcp-bid-leveler,mcp-spec-compliance,mcp-schedule-risk,mcp-email,mcp-erp,mcp-schedule}
+      AMBER_DEPLOY_EDGE_PORT: "8080"
+    volumes:
+      - ${AMBER_STATE_DIR}:${AMBER_STATE_DIR}
+      - ${AMBER_SECRETS_HOST_FILE:?Set AMBER_SECRETS_HOST_FILE to the bootstrap JSON-quoted secrets.env}:/run/secrets/amber.env:ro
+      - ${AMBER_SERVERS_FILE:?Set AMBER_SERVERS_FILE to production servers.yaml}:/run/secrets/servers.yaml:ro
+    ports:
+      - "${AMBER_BIND_ADDRESS:-127.0.0.1}:${AMBER_HOST_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+      - /run/amber:size=8m,uid=10001,gid=10001,mode=0700
+      - /var/cache/nginx:size=16m,uid=10001,gid=10001,mode=0700
+      - /var/lib/nginx:size=8m,uid=10001,gid=10001,mode=0700
+      - /var/log/nginx:size=8m,uid=10001,gid=10001,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "deploy/runtime.py", "health"]
+      interval: 20s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+    stop_grace_period: 30s

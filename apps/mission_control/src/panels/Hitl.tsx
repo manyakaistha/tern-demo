@@ -475,7 +475,6 @@ export function HitlPanel({
                     <WorkspaceText
                       text={t.question}
                       suppliers={context.names}
-                      showSampleTag={!/\(SYNTHETIC\)/i.test(t.title)}
                     />
                   </p>
                   <p className="review-history-meta">

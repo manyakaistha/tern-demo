@@ -491,6 +491,45 @@ async def open_ticket(st: Stack, name: str, who) -> dict:
     return next(t for t in r.json()["tickets"] if t["status"] == "OPEN")
 
 
+async def test_delegation_never_grants_project_approval_permission_or_trusts_claimed_actor(stack):
+    from amber_harness.approval_policy import parse
+    from amber_harness.clock import SimClock
+
+    ids, eng, http = stack.ids, stack.engine, stack.http
+    eng.clock = SimClock()
+    backup = f"user:{ids.alice[0]}"  # only an operator in A1: assignment must not grant approve_action
+    eng.approval_delegation = parse({"enabled": True, "timeout_hours": 48, "backup_approver": backup})
+    job, _ = await eng.create_job(goal_text="scoped delegation", client_request_id="scoped-delegation",
+                                   goal_spec={"job_type": "generic", "objective": "scoped delegation"})
+    ids.store.register_resource("job", job, "tA", "pA1")
+    await eng.submit_plan(job, {"nodes": [{"id": "gate", "type": "hitl.approval",
+                                          "params": {"title": "Scoped approval"}}], "edges": []})
+    await eng.run_until_quiescent()
+    primary = (await eng.job_state(job))["open_hitl"][0]
+    eng.clock.advance(hours=48)
+
+    async def decide(ticket, who):
+        return await http.post(f"/api/hitl/{ticket['hitl_id']}/resolve", headers=hdr(who[1]),
+                               json={"decision": "approve", "decision_nonce": ticket["decision_nonce"],
+                                     "resolved_by": backup})  # must be replaced with the authenticated actor
+
+    assert (await decide(primary, ids.amy)).status_code == 409  # closed window, even before expiration is processed
+    await eng.run_until_quiescent()
+    delegated = (await eng.job_state(job))["open_hitl"][0]
+    assert delegated["hitl_id"] != primary["hitl_id"]
+    assert (await decide(primary, ids.amy)).status_code == 409  # expired primary cannot be revived
+    assert (await decide(delegated, ids.alice)).status_code == 403  # assignment cannot override RBAC
+    assert (await decide(delegated, ids.bob)).status_code == 404  # other tenant
+    spoofed = await decide(delegated, ids.amy)
+    assert spoofed.status_code == 409 and "was delegated to" in spoofed.text  # authorized, but not the assignee
+    assert (await eng.job_state(job))["open_hitl"][0]["hitl_id"] == delegated["hitl_id"]
+    ids.store.grant("tA", ids.alice[0], "pA1", Role.APPROVER)
+    accepted = await decide(delegated, ids.alice)
+    assert accepted.status_code == 200, accepted.text
+    await eng.run_until_quiescent()
+    assert (await eng.job_state(job))["status"] == "SUCCEEDED"
+
+
 async def test_static_bearer_is_off_by_default_and_works_only_when_explicitly_enabled(stack):
     r = await stack.http.get("/api/jobs", headers=hdr("local-dev-token"))
     assert r.status_code == 401  # IdentityAuth ignores the legacy token unless allow_static_token

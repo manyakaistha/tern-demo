@@ -1,0 +1,42 @@
+id: no_reply
+timeline:
+- action: event
+  vendor: V-A
+  fixture: email_VA_quote.eml
+- action: event
+  vendor: V-C
+  fixture: email_VC_quote.eml
+- action: event
+  vendor: V-D
+  fixture: email_VD_nobid.eml
+  meta:
+    disposition: NO_BID
+- action: advance
+  days: 3
+- action: approve
+  title: Approve reminder to V-B
+- action: wait_reminder
+- action: advance
+  days: 2
+- action: wait_ticket
+  title: 'Vendor silent: V-B'
+expected_outcome: Vendor silence produces an escalation and the job waits for a human.
+criteria:
+- description: Exactly five outbound messages, with five distinct idempotency keys
+  field: outbound_count
+  equals: 5
+- description: Every outbound message has a distinct idempotency key
+  field: distinct_outbound_keys
+  equals: 5
+- description: The reminder has one committed ledger effect
+  field: ledger
+  ledger_node: remind:V-B
+- description: No purchase order is created without award approval
+  field: purchase_orders
+  equals: []
+- description: A vendor silence escalation is opened
+  field: approval_tickets
+  ticket_prefix: 'Vendor silent: V-B'
+- description: The job waits for a human
+  field: job_status
+  equals: WAITING_HUMAN

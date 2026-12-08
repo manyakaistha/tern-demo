@@ -15,23 +15,23 @@ from amber_schemas.models import tools as T
 from amber_specialist_common import confidence as conf
 from amber_specialist_common.blobio import get_json, load_parsed_document
 from amber_specialist_common.guard import corpus_of, unseen_entities
-from amber_specialist_common.llm import LlmUsage, Pricing
+from amber_specialist_common.llm import LlmUsage, Pricing, attach_usage_warning, usage_warning
 from amber_specialist_common.sources import SourceSet
 from amber_specialist_common.tech import merge_hits
 from pydantic import ValidationError
 
 from mcp_bid_leveler.amounts import AmountNote
 from mcp_bid_leveler.drafts import ExtractionDraft, ExtractRequest, Extractor, LeadDraft, Ref, ScopeDraft
+from mcp_bid_leveler.revisions import reconcile_revisions
 from mcp_bid_leveler.table_extractor import TableExtractor
 from mcp_bid_leveler.validity import parse_validity, quote_date_of, valid_until
 
 
-def usage_warning(usage: LlmUsage, pricing: Pricing | None) -> list[dict[str, str]]:
-    """ToolOutcome has no telemetry field (frozen surface), so LLM usage is surfaced as a warning until it has."""
-    if not usage.calls:
-        return []
-    t = (pricing or Pricing.default()).telemetry(usage)
-    return [{"code": "LLM_USAGE", "message": ", ".join(f"{k}={v}" for k, v in t.items())[:900]}]
+def _fail_with_usage(code: str, message: str, usage: LlmUsage | None) -> ToolFailure:
+    exc = ToolFailure(code, message)
+    if usage is not None and (usage.calls or usage.replay):
+        exc.usage = usage  # type: ignore[attr-defined]
+    return exc
 
 
 def validity_warning(src: SourceSet, qd: date | None = None) -> dict[str, str] | None:
@@ -84,6 +84,8 @@ async def build_quote(src: SourceSet, req: ExtractRequest, extractor: Extractor)
     """-> (QuoteExtraction dict, meta). ``meta`` = usage, disagreements, warnings, confidence inputs."""
     det = await TableExtractor().extract(src, req)
     primary: ExtractionDraft = det if extractor.name == "table" else await extractor.extract(src, req)
+    if primary is not det:
+        det, primary = reconcile_revisions([det, primary], src, req.rev)
     disagreements: list[str] = []
     warnings: list[dict[str, str]] = []
     compared = 0
@@ -116,7 +118,8 @@ async def build_quote(src: SourceSet, req: ExtractRequest, extractor: Extractor)
         if c is not None:
             li.append({"line": ln.line, "desc": ln.desc, "amount": ln.amount, "citation_id": c})
     if not li:
-        raise ToolFailure("NOT_FOUND", "no cited line items found in the parsed documents (MISSING_DATA)")
+        raise _fail_with_usage("NOT_FOUND", "no cited line items found in the parsed documents (MISSING_DATA)",
+                               primary.usage if primary is not det else None)
 
     # ---- printed total
     tot = det.printed_total
@@ -128,10 +131,12 @@ async def build_quote(src: SourceSet, req: ExtractRequest, extractor: Extractor)
         elif not tot:
             tot = primary.printed_total
     if tot is None:
-        raise ToolFailure("NOT_FOUND", "printed total not found in the parsed documents (MISSING_DATA)")
+        raise _fail_with_usage("NOT_FOUND", "printed total not found in the parsed documents (MISSING_DATA)",
+                               primary.usage if primary is not det else None)
     tc = cid(tot[1])
     if tc is None:
-        raise ToolFailure("NOT_FOUND", "printed total could not be verified at its anchor (MISSING_DATA)")
+        raise _fail_with_usage("NOT_FOUND", "printed total could not be verified at its anchor (MISSING_DATA)",
+                               primary.usage if primary is not det else None)
 
     # ---- alias
     alias = det.package_alias or primary.package_alias
@@ -212,11 +217,13 @@ async def build_quote(src: SourceSet, req: ExtractRequest, extractor: Extractor)
     invented = unseen_entities({"alias": alias[0], "lines": [x["desc"] for x in li], "tech": {k: v["value"] for k, v in tech.items()},
                                 "lead": lt["raw"]}, corpus_of(src.docs), allow=[req.package_id, req.vendor_id])
     if invented:
-        raise ToolFailure("UPSTREAM_ERROR", f"output guard: entities not present in any input document: {invented}")
+        raise _fail_with_usage("UPSTREAM_ERROR", f"output guard: entities not present in any input document: {invented}",
+                               primary.usage if primary is not det else None)
     try:
         T.QuoteExtraction.model_validate(result)  # Pydantic re-validation of whatever the extractor produced
     except ValidationError as e:
-        raise ToolFailure("SCHEMA_VALIDATION_FAILED", f"extracted quote failed validation: {e.errors()[0]}") from e
+        raise _fail_with_usage("SCHEMA_VALIDATION_FAILED", f"extracted quote failed validation: {e.errors()[0]}",
+                               primary.usage if primary is not det else None) from e
     amount_notes = list(det.amounts) + ([n for n in primary.amounts if n not in det.amounts] if primary is not det else [])
     warnings += _amount_warnings(amount_notes)
     if (vw := validity_warning(src, req.quote_date)) is not None:
@@ -235,7 +242,11 @@ async def extract_quote_impl(args: dict[str, Any], store: BlobStore, extractor: 
     # email's own Date header, so read it from the raw blobs.
     req = ExtractRequest(vendor_id=args["vendor_id"], package_id=args["package_id"], scope_items=list(args["scope_items"]),
                          rev=args.get("rev"), quote_date=quote_date_of([get_json(store, r) for r in refs]))
-    result, meta = await build_quote(src, req, extractor)
+    try:
+        result, meta = await build_quote(src, req, extractor)
+    except ToolFailure as exc:
+        attach_usage_warning(exc, None, pricing)
+        raise
     dis = meta["disagreements"]
     money_dis = [d for d in dis if not d.startswith("scope:")]
     claims = max(1, len(meta["used"]) + meta["dropped"])

@@ -26,6 +26,7 @@ import contextlib
 import json
 import logging
 import math
+import os
 import re
 import sqlite3
 import time
@@ -34,6 +35,7 @@ from collections import defaultdict
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from amber_connectors_sdk.blobs import BlobIntegrityError
 from amber_harness.actor_context import STATE_KEY, ActorScope, acting_as
@@ -42,9 +44,10 @@ from amber_harness.engine import Engine
 from mcp.server import MCPServer
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response, StreamingResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
+from amberd.connectors import ConnectorError, ConnectorService
 from amberd.workspace_store import DEFAULT_PROJECT, MAX_ATTACHMENT_BYTES, WorkspaceStore, workspace_db_path
 
 log = logging.getLogger("amberd.rest")
@@ -68,14 +71,19 @@ ATTACHMENT_TYPES: dict[str, tuple[str, str, bytes | None, tuple[str, ...]]] = {
     "jpg": ("image/jpeg", "SOURCE_EMAIL", b"\xff\xd8\xff", ("image/jpg",)),
 }
 ATTACHMENT_TYPES["jpeg"] = ATTACHMENT_TYPES["jpg"]
-MCP_SCHEMA = """
-CREATE TABLE IF NOT EXISTS workspace_mcp_connections(
-  connection_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, project_id TEXT NOT NULL, preset_id TEXT NOT NULL,
-  url TEXT NOT NULL, secret_id TEXT, created_by TEXT NOT NULL, created_at REAL NOT NULL,
-  state TEXT NOT NULL DEFAULT 'DISCONNECTED', detail TEXT NOT NULL DEFAULT 'not checked yet',
-  tools_json TEXT NOT NULL DEFAULT '[]', checked_at REAL);
-"""
-LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+CONNECTOR_STATUS = {"NOT_FOUND": 404, "UNKNOWN_TOOL": 404, "APPROVAL_REQUIRED": 403, "INVALID_INPUT": 422, "INVALID_ARGUMENTS": 422, "UNAVAILABLE": 503,
+                    "OAUTH_NOT_CONFIGURED": 409, "APPROVAL_REQUIRED": 403, "OAUTH_STATE_INVALID": 400, "OAUTH_EXCHANGE_FAILED": 502,
+                    "CREDENTIAL_MISSING": 409, "OAUTH_DENIED": 400, "HOST_NOT_APPROVED": 403}
+
+
+def _oauth_page(ok: bool, message: str, status: int) -> Response:
+    """The OAuth popup's landing page; tells the opener (Settings -> Connectors) to refresh. Carries no secret."""
+    import html
+    msg = {"type": "tern-connector-connected" if ok else "tern-connector-failed"}
+    return Response(
+        f'<!doctype html><meta charset="utf-8"><title>Tern</title><body style="font:16px system-ui;margin:3rem"><p>{html.escape(message)}</p>'
+        f'<script>try{{window.opener&&window.opener.postMessage({json.dumps(msg)},"*")}}catch(e){{}}</script>', status_code=status,
+        media_type="text/html", headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 TERMINAL_JOB_STATUSES = frozenset({"SUCCEEDED", "FAILED", "CANCELLED"})
 SHA_ID = re.compile(r"sha256:[0-9a-f]{64}")  # always fullmatch: "$" would accept a trailing newline
 
@@ -216,7 +224,8 @@ def _table_cell_bbox(doc: dict[str, Any] | None, cit: dict[str, Any]) -> list[fl
 class Api:
     def __init__(self, engine: Engine, server: MCPServer, economics_dir: str | Path | None = None, *,
                  identity_store: Any = None, registry: Any = None, vault: Any = None, gmail_server: Any = None,
-                 workspace: WorkspaceStore | None = None, notifications: Any = None) -> None:
+                 workspace: WorkspaceStore | None = None, notifications: Any = None,
+                 connectors_dir: str | Path | None = None) -> None:
         self.engine = engine
         self.workspace = workspace or WorkspaceStore(workspace_db_path(engine.store.path))  # job->project, owners, reconcile notes
         self.notifications = notifications  # path to a NotificationLog sqlite file, or a NotificationLog; None => unavailable
@@ -225,12 +234,106 @@ class Api:
         self.registry = registry  # amber_connectors_sdk.registry.SpecialistRegistry when a specialist registry is wired
         self.vault = vault  # amberd.identity.vault.Vault: sealed MCP credentials (None => credentials are refused)
         self.gmail_server = gmail_server  # mcp_gmail MCPServer (build_server(ingestor)) when a Gmail store is configured
-        self._mcp_memory: dict[str, dict[str, Any]] = {}  # only used when there is no identity store (open local mode)
-        if identity_store is not None:
-            with identity_store.lock:
-                identity_store.conn.executescript(MCP_SCHEMA)
+        # remote MCP connectors: identity store + vault when wired, else a local sqlite + Fernet store beside the harness db
+        local_dir = Path(connectors_dir) if connectors_dir else (None if str(engine.store.path) == ":memory:" else Path(engine.store.path).parent)
+        self.connectors = ConnectorService(identity_store=identity_store, vault=vault, local_dir=local_dir)
         self.economics_dir = Path(economics_dir) if economics_dir else None
         self._blob_json: dict[str, Any] = {}  # content-addressed => immutable => safe to memoize
+        self._supervision = None
+        self._supervision_tmp = None
+
+    def supervision(self):
+        if self._supervision is None:
+            from amber_harness.supervision import JobSupervision
+            if str(self.engine.store.path) == ":memory:":
+                import tempfile
+                self._supervision_tmp = tempfile.TemporaryDirectory(prefix="amber-supervision-")
+                path = Path(self._supervision_tmp.name) / "supervision.db"
+            else:
+                path = Path(self.engine.store.path).with_name("supervision.db")
+            self._supervision = JobSupervision(self.engine, path)
+        return self._supervision
+
+    def close(self) -> None:
+        self.workspace.close()
+        if self._supervision_tmp is not None:
+            self._supervision_tmp.cleanup()
+
+    async def reliability(self, request: Request) -> Response:
+        job_id = request.path_params["job_id"]
+        await self._require_job(job_id)
+        state = await self.supervision().inspect(job_id)
+        state["owner"] = self.workspace.owner(job_id)
+        state["acknowledgement_is_resolution"] = False
+        state["can_acknowledge"] = False
+        actor = (request.scope.get("state") or {}).get(STATE_KEY)
+        if isinstance(actor, ActorScope) and self.identity_store is not None and actor.project_id:
+            from amberd.identity.models import Permission
+            from amberd.identity.rbac import Rbac
+            roles = self.identity_store.roles_for(actor.tenant_id, actor.actor.removeprefix("user:"), actor.project_id)
+            state["can_acknowledge"] = Permission.UPDATE_RECORD in Rbac().permissions(roles)
+        return JSONResponse(state)
+
+    async def acknowledge_incident(self, request: Request) -> Response:
+        job_id = request.path_params["job_id"]
+        actor = (request.scope.get("state") or {}).get(STATE_KEY)
+        if not isinstance(actor, ActorScope):
+            return JSONResponse({"error": {"code": "UNAUTHORIZED", "message": "A verified identity is required"}}, status_code=401)
+        body = await _body(request)
+        comment = body.get("comment", "")
+        if not isinstance(comment, str) or len(comment) > 4096:
+            return JSONResponse({"error": {"code": "INVALID_INPUT", "message": "Comment must contain at most 4096 characters"}}, status_code=400)
+        try:
+            incident = await self.supervision().acknowledge(job_id, request.path_params["incident_id"], actor.actor, comment)
+        except KeyError:
+            return JSONResponse({"error": {"code": "NOT_FOUND", "message": "Active incident not found"}}, status_code=404)
+        return JSONResponse({"incident": incident, "acknowledgement_is_resolution": False})
+
+    async def session(self, request: Request) -> Response:
+        """Describe this verified identity without returning a credential or other tenants' projects."""
+        actor = (request.scope.get("state") or {}).get(STATE_KEY)
+        if not isinstance(actor, ActorScope) or self.identity_store is None:
+            return JSONResponse({"mode": "development", "authenticated": False, "projects": []})
+        from amberd.identity.rbac import Rbac
+        user_id = actor.actor.removeprefix("user:")
+        projects = []
+        with self.identity_store.lock:
+            for pid in self.identity_store.visible_projects(actor.tenant_id, user_id):
+                row = self.identity_store.conn.execute("SELECT name FROM projects WHERE tenant_id=? AND project_id=?",
+                                                       (actor.tenant_id, pid)).fetchone()
+                roles = self.identity_store.roles_for(actor.tenant_id, user_id, pid)
+                projects.append({"project_id": pid, "name": row["name"], "roles": sorted(r.value for r in roles),
+                                 "permissions": sorted(p.value for p in Rbac().permissions(roles))})
+        return JSONResponse({"mode": "identity", "authenticated": True, "actor": actor.actor,
+                             "tenant_id": actor.tenant_id, "projects": projects})
+
+    async def operations(self, request: Request) -> Response:
+        operations = getattr(self.engine, "operations", None)
+        if operations is None:
+            return JSONResponse({"status": "unavailable"}, status_code=503)
+        snapshot = await operations.snapshot()
+        actor = (request.scope.get("state") or {}).get(STATE_KEY)
+        allowed = None
+        if isinstance(actor, ActorScope) and self.identity_store is not None:
+            uid = actor.actor.removeprefix("user:")
+            allowed = set(self.identity_store.list_resources("job", actor.tenant_id,
+                          self.identity_store.visible_projects(actor.tenant_id, uid)))
+        def counts(c: Any) -> dict[str, int]:
+            out: dict[str, int] = {}
+            for row in c.execute("SELECT job_id,status FROM jobs"):
+                if allowed is None or row["job_id"] in allowed:
+                    out[row["status"]] = out.get(row["status"], 0) + 1
+            return out
+        if snapshot["checks"].get("database", True):
+            try:
+                snapshot["jobs_by_status"] = await asyncio.wait_for(self._read(counts), 2)
+            except Exception:
+                snapshot["jobs_by_status"] = None
+                snapshot["checks"]["database"] = False
+                snapshot["status"] = "not_ready"
+        else:
+            snapshot["jobs_by_status"] = None
+        return JSONResponse(snapshot, status_code=200 if snapshot["status"] == "ready" else 503)
         self.assistant: Any = None  # amberd.assistant_api.AssistantApi, set by build_api
 
     # ------------------------------------------------------------------ blob helpers
@@ -790,140 +893,91 @@ class Api:
             args["job_id"] = body.get("job_id")
         return await self._tool("gmail_assign_quarantine", {k: v for k, v in args.items() if v is not None}, server=self.gmail_server)
 
-    # -- remote MCP onboarding: endpoint + vault-sealed credential reference; discovery via RemoteMCPClient (#37)
-    MCP_PRESETS = (
-        {"preset_id": "gmail", "label": "Gmail MCP", "url": "https://gmailmcp.googleapis.com/mcp/v1", "auth": "oauth"},
-        {"preset_id": "slack", "label": "Slack MCP", "url": None, "auth": "oauth"},
-        {"preset_id": "jira", "label": "Atlassian Jira MCP", "url": "https://mcp.atlassian.com/v2/mcp", "auth": "oauth"},
-        {"preset_id": "linear", "label": "Linear MCP", "url": None, "auth": "oauth"},
-        {"preset_id": "m365", "label": "Microsoft 365 MCP", "url": None, "auth": "oauth"},
-        {"preset_id": "custom", "label": "Custom enterprise MCP", "url": None, "auth": "bearer"},
-    )
+    # -- connectors: remote MCP servers + sealed credentials + OAuth, all in amberd.connectors.ConnectorService
+    @property
+    def MCP_PRESETS(self) -> list[dict[str, Any]]:  # noqa: N802 - the old attribute, now a view of the catalog
+        return self.connectors.catalog()
 
     @staticmethod
-    def _valid_mcp_url(url: str) -> str | None:
-        """None when acceptable, else the reason. https only (http only to loopback, for local mocks); no userinfo;
-        no private/link-local IP literals (metadata endpoints). Hostnames are not resolved here."""
-        import ipaddress
-        from urllib.parse import urlsplit
+    def _connector_error(exc: ConnectorError) -> Response:
+        return JSONResponse({"error": {"code": exc.code, "message": exc.message}}, status_code=CONNECTOR_STATUS.get(exc.code, 400))
 
-        try:
-            u = urlsplit(url)
-            host = u.hostname or ""
-            u.port  # noqa: B018 (raises on a bad port)
-        except ValueError:
-            return "malformed URL"
-        if u.username or u.password:
-            return "credentials must not be embedded in the URL"
-        if not host:
-            return "an MCP endpoint URL with a host is required"
-        loop = host in LOOPBACK
-        if u.scheme != "https" and not (u.scheme == "http" and loop):
-            return "an https:// MCP endpoint URL is required"
-        try:
-            ip = ipaddress.ip_address(host)
-            if not loop and (ip.is_private or ip.is_link_local or ip.is_loopback or ip.is_reserved or ip.is_unspecified):
-                return "private or link-local addresses are not allowed"
-        except ValueError:
-            pass
-        return None
+    async def assistant_autonomy_enabled(self, request: Request) -> bool:
+        """Unrestricted mode (AssistantApi.autonomy_enabled); False when the assistant is not wired."""
+        fn = getattr(getattr(request.app.state, "assistant", None), "autonomy_enabled", None)
+        return bool(await fn()) if fn is not None else False
 
-    @staticmethod
-    def _public_connection(c: dict[str, Any]) -> dict[str, Any]:
-        tools = json.loads(c["tools_json"]) if isinstance(c.get("tools_json"), str) else c.get("tools", [])
-        state = c["state"]
-        return {"connection_id": c["connection_id"], "project_id": c["project_id"], "preset_id": c["preset_id"], "url": c["url"],
-                "credential_present": bool(c.get("secret_id")), "status": "CHECKED" if c.get("checked_at") else "CONFIGURED",
-                "stub": False,
-                "health": {"state": state, "detail": c["detail"], "checked_at": c.get("checked_at")},
-                "toolsets": [{"name": "tools", "tools": tools, "scopes": []}] if tools else []}  # never carries the credential
-
-    def _conn_rows(self) -> list[dict[str, Any]]:
-        if self.identity_store is None:
-            return list(self._mcp_memory.values())
-        with self.identity_store.lock:
-            return [dict(r) for r in self.identity_store.conn.execute(
-                "SELECT * FROM workspace_mcp_connections ORDER BY created_at, connection_id")]
-
-    def _conn_row(self, cid: str) -> dict[str, Any] | None:
-        return next((r for r in self._conn_rows() if r["connection_id"] == cid), None)
+    async def ws_connectors(self, request: Request) -> Response:
+        return JSONResponse({"catalog": self.connectors.catalog(), "connections": self.connectors.list()})
 
     async def ws_mcp_presets(self, request: Request) -> Response:
-        return JSONResponse({"presets": list(self.MCP_PRESETS), "stub": False})
+        return JSONResponse({"presets": self.connectors.catalog(), "stub": False})
 
     async def ws_mcp_connections(self, request: Request) -> Response:
-        return JSONResponse({"connections": [self._public_connection(c) for c in self._conn_rows()], "stub": False})
+        return JSONResponse({"connections": self.connectors.list(), "stub": False})
 
     async def ws_mcp_connect(self, request: Request) -> Response:
         body = await _body(request)
-        preset = next((p for p in self.MCP_PRESETS if p["preset_id"] == body.get("preset_id")), None)
-        url = str(body.get("url") or (preset or {}).get("url") or "").strip()
-        bad = self._valid_mcp_url(url)
-        if bad:
-            return JSONResponse({"error": {"code": "INVALID_INPUT", "message": bad}}, status_code=422)
         credential = body.get("credential")
-        project = request.headers.get("x-amber-project") or ""
-        by = str(body.get("connected_by") or "unknown")
-        tenant: str | None = None
-        if self.identity_store is not None and project:
-            with self.identity_store.lock:
-                row = self.identity_store.conn.execute("SELECT tenant_id FROM projects WHERE project_id=?", (project,)).fetchone()
-            tenant = row[0] if row else None
-            if tenant is None:
-                return JSONResponse({"error": {"code": "NOT_FOUND", "message": "project not found"}}, status_code=404)
-        secret_id = None
-        if credential:
-            if self.vault is None or tenant is None:
-                return JSONResponse({"error": {"code": "UNAVAILABLE", "message":
-                                     "no credential vault: set AMBER_IDENTITY_DB and AMBER_VAULT_KEYS and name a project (X-Amber-Project)"}},
-                                    status_code=503)
-            cid_hint = uuid.uuid4().hex[:12]
-            secret_id = self.vault.put(tenant, project, f"mcp:{cid_hint}", str(credential).encode(), owner_user_id=by, scopes=["mcp"])
-        cid = "mcp_" + uuid.uuid4().hex[:12]
-        row = {"connection_id": cid, "tenant_id": tenant or "", "project_id": project, "preset_id": preset["preset_id"] if preset else "custom",
-               "url": url, "secret_id": secret_id, "created_by": by, "created_at": time.time(), "state": "DISCONNECTED",
-               "detail": "not checked yet", "tools_json": "[]", "checked_at": None}
-        if self.identity_store is not None and tenant is not None:
-            with self.identity_store.lock:
-                self.identity_store.conn.execute(
-                    "INSERT INTO workspace_mcp_connections VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (cid, tenant, project, row["preset_id"], url, secret_id, by, row["created_at"], "DISCONNECTED",
-                     "not checked yet", "[]", None))
-        else:
-            self._mcp_memory[cid] = row
-        return JSONResponse(self._public_connection(row), status_code=201)
+        try:
+            conn = await asyncio.to_thread(
+                self.connectors.connect, preset_id=str(body.get("preset_id") or "custom"), url=body.get("url"),
+                credential=str(credential) if credential else None, project=request.headers.get("x-amber-project") or "",
+                by=str(body.get("connected_by") or "unknown"))
+        except ConnectorError as exc:
+            return self._connector_error(exc)
+        return JSONResponse(conn, status_code=201)
+
 
     async def ws_mcp_check(self, request: Request) -> Response:
         """Probe a stored connection with RemoteMCPClient (initialize + tools/list) and record state + discovered tools."""
-        from amber_connectors_sdk.remote_mcp import RemoteMCPClient, RemoteMCPError
-
-        row = self._conn_row(request.path_params["connection_id"])
-        if row is None:
-            return JSONResponse({"error": {"code": "NOT_FOUND", "message": "connection not found"}}, status_code=404)
-
-        async def token() -> str | None:
-            if not row["secret_id"] or self.vault is None:
-                return None
-            return self.vault.get(row["tenant_id"], row["project_id"], row["secret_id"]).decode()
-
-        client = RemoteMCPClient(row["connection_id"], [row["url"]], credentials=token, timeout_s=10.0)
-        tools: list[str] = []
         try:
-            report = await client.check_health()
-            if report.state == "CONNECTED":
-                tools = sorted(t.name for t in await client.list_tools())
-            state, detail = report.state, report.detail
-        except RemoteMCPError as exc:
-            state, detail = client.state, str(exc)[:300]
-        except Exception as exc:  # vault errors (revoked/tampered) and anything else: reported, never raised to the UI
-            state, detail = "ERROR", f"{type(exc).__name__}: {str(exc)[:200]}"
-        row.update(state=state, detail=detail[:300], tools_json=json.dumps(tools), checked_at=time.time())
-        if self.identity_store is not None:
-            with self.identity_store.lock:
-                self.identity_store.conn.execute(
-                    "UPDATE workspace_mcp_connections SET state=?, detail=?, tools_json=?, checked_at=? WHERE connection_id=?",
-                    (row["state"], row["detail"], row["tools_json"], row["checked_at"], row["connection_id"]))
-        return JSONResponse(self._public_connection(row))
+            return JSONResponse(await self.connectors.check(request.path_params["connection_id"]))
+        except ConnectorError as exc:
+            return self._connector_error(exc)
+
+    async def ws_mcp_disconnect(self, request: Request) -> Response:
+        cid = request.path_params["connection_id"]
+        if not await asyncio.to_thread(self.connectors.disconnect, cid):
+            return JSONResponse({"error": {"code": "NOT_FOUND", "message": "connection not found"}}, status_code=404)
+        return JSONResponse({"deleted": True, "connection_id": cid})
+
+    async def ws_mcp_tools(self, request: Request) -> Response:
+        return JSONResponse({"tools": await self.connectors.agent_tools(request.headers.get("x-amber-project"))})
+
+    async def ws_mcp_call(self, request: Request) -> Response:
+        """Call one tool. Write tools are refused unless Unrestricted mode is on: this route cannot bypass approvals."""
+        cid, body = request.path_params["connection_id"], await _body(request)
+        tool, args = str(body.get("tool") or ""), body.get("arguments") or {}
+        if not isinstance(args, dict):
+            return JSONResponse({"error": {"code": "INVALID_INPUT", "message": "arguments must be an object"}}, status_code=422)
+        try:
+            return JSONResponse(await self.connectors.call(
+                cid, tool, args, actor=str(body.get("actor") or "workspace-api"),
+                allow_write=await self.assistant_autonomy_enabled(request)))
+        except ConnectorError as exc:
+            return self._connector_error(exc)
+
+    async def ws_oauth_start(self, request: Request) -> Response:
+        body = await _body(request) if await request.body() else {}
+        redirect = str(body.get("redirect_uri") or f"{str(request.base_url).rstrip('/')}/api/workspace/connectors/oauth/callback")
+        try:
+            return JSONResponse(await self.connectors.oauth_start(
+                preset_id=request.path_params["preset_id"], project=request.headers.get("x-amber-project") or "", redirect_uri=redirect))
+        except ConnectorError as exc:
+            return self._connector_error(exc)
+
+    async def ws_oauth_callback(self, request: Request) -> Response:
+        q = request.query_params
+        try:
+            if q.get("error") or not q.get("code") or not q.get("state"):
+                self.connectors.oauth_cancel(q.get("state", ""))  # a denied sign-in still spends its state
+                raise ConnectorError("OAUTH_DENIED", str(q.get("error_description") or q.get("error") or "the sign-in was not completed"))
+            conn = await self.connectors.oauth_callback(state=q["state"], code=q["code"])
+        except ConnectorError as exc:
+            return _oauth_page(False, exc.message, 400)
+        return _oauth_page(True, "Connected. You can close this window." if conn["health"]["state"] == "CONNECTED"
+                           else f"Connected, but the check found a problem: {conn['health']['detail']}", 200)
 
     # -- per-job workspace views
     async def ws_plan_review(self, request: Request) -> Response:
@@ -1187,6 +1241,20 @@ class Api:
         return Response(render_markdown(proof), media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="audit_{job_id}.md"'})
 
+    async def job_story(self, request: Request) -> Response:
+        """Judge-readable story (amber_harness.story): typed timeline by simulated day; ``?format=html`` = offline page."""
+        from amber_harness.story import build_story, render_html
+
+        job_id = request.path_params["job_id"]
+        await self._require_job(job_id)
+        path = self.engine.store.path
+        if path == ":memory:":
+            return JSONResponse({"error": {"code": "UNAVAILABLE", "message": "in-memory store has no story"}}, status_code=503)
+        story = await asyncio.to_thread(build_story, path, job_id)
+        if (request.query_params.get("format") or "json").lower() == "html":
+            return HTMLResponse(render_html(story))
+        return JSONResponse(json.loads(json.dumps(story, default=str)))
+
     # -- job composer: the registered create_procurement_job tool is the only write path
     async def ws_create_job(self, request: Request) -> Response:
         return await self.create_job(await _body(request), request)
@@ -1316,10 +1384,12 @@ def economics_of(spans: list[dict[str, Any]]) -> dict[str, Any]:
             m["source"].add("amberd")
             job["amberd_cost_usd"] += s["cost_usd"]
             job["llm_calls"] += 1
-        elif s["span_kind"] == "MCP_CALL" and (u := attrs.get("specialist_usage")) and u.get("llm_calls"):
+        elif s["span_kind"] == "MCP_CALL" and (u := attrs.get("specialist_usage")) and u.get("llm_calls") and not u.get("replay"):
             m = model_row("+".join(u.get("models") or ["unknown"]))
             m["calls"] += u["llm_calls"]
             m["input_tokens"] += u.get("input_tokens", 0)
+            m["cache_read_tokens"] += u.get("cache_read_tokens", 0)
+            m["cache_write_tokens"] += u.get("cache_write_tokens", 0)
             m["output_tokens"] += u.get("output_tokens", 0)
             m["cost_usd"] += u.get("cost_usd", 0.0)
             m["source"].add("specialist")
@@ -1378,23 +1448,30 @@ async def _engine_error(request: Request, exc: Exception) -> Response:
 
 def build_api(engine: Engine, server: MCPServer, *, economics_dir: str | Path | None = None,
               identity_store: Any = None, registry: Any = None, vault: Any = None, gmail_server: Any = None,
-              workspace_db: str | Path | None = None, notifications: Any = None) -> Starlette:
+              workspace_db: str | Path | None = None, notifications: Any = None,
+              connectors_dir: str | Path | None = None) -> Starlette:
     """``workspace_db``: amberd-side SQLite for project scope/owners (default: ``amberd_workspace.db`` beside the harness DB).
     ``notifications``: path to a ``NotificationLog`` sqlite file (or the log itself); None => ``source: "unavailable"``."""
     api = Api(engine, server, economics_dir, identity_store=identity_store, registry=registry, vault=vault,
-              gmail_server=gmail_server, notifications=notifications,
+              gmail_server=gmail_server, notifications=notifications, connectors_dir=connectors_dir,
               workspace=WorkspaceStore(workspace_db) if workspace_db else None)
     from amberd.assistant_api import AssistantApi
+    from amberd.usage_api import UsageApi
     assistant = AssistantApi(api)
+    usage_routes = UsageApi(api).routes()
     api.assistant = assistant  # the kill route reports back into the conversation
     from amberd import assistant_tts
     from amberd.activity import ActivityApi
     activity = ActivityApi(api)
     routes = [
+        *usage_routes,
         *assistant_tts.routes(),
         Route("/activity", activity.activity),
         Route("/activity/stream", activity.stream),
         Route("/assistant/brief", assistant.brief),
+        Route("/assistant/autonomy", assistant.autonomy, methods=["GET", "PUT"]),
+        Route("/settings/model-connection", assistant.connections.settings, methods=["GET", "PUT"]),
+        Route("/settings/model-connection/test", assistant.connections.test, methods=["POST"]),
         Route("/assistant/chat", assistant.chat, methods=["POST"]),
         Route("/assistant/threads", assistant.threads),
         Route("/assistant/threads/{thread_id}", assistant.thread_detail, methods=["GET", "DELETE"]),
@@ -1406,6 +1483,8 @@ def build_api(engine: Engine, server: MCPServer, *, economics_dir: str | Path | 
         Route("/assistant/transcribe", assistant.transcribe, methods=["POST"]),
         Route("/assistant/voice/simulate", assistant.voice_simulate, methods=["POST"]),
         Route("/health", api.health),
+        Route("/session", api.session),
+        Route("/operations", api.operations),
         Route("/jobs", api.list_jobs),
         Route("/jobs/{job_id}", api.job_detail),
         Route("/jobs/{job_id}/dag", api.dag),
@@ -1438,6 +1517,12 @@ def build_api(engine: Engine, server: MCPServer, *, economics_dir: str | Path | 
         Route("/workspace/quarantine", api.ws_quarantine),
         Route("/workspace/quarantine/{quarantine_id}/assign", api.ws_quarantine_resolve, methods=["POST"]),
         Route("/workspace/quarantine/{quarantine_id}/dismiss", api.ws_quarantine_resolve, methods=["POST"]),
+        Route("/workspace/connectors", api.ws_connectors),
+        Route("/workspace/connectors/oauth/callback", api.ws_oauth_callback),
+        Route("/workspace/connectors/{preset_id}/oauth/start", api.ws_oauth_start, methods=["POST"]),
+        Route("/workspace/mcp/tools", api.ws_mcp_tools),
+        Route("/workspace/mcp/connections/{connection_id}", api.ws_mcp_disconnect, methods=["DELETE"]),
+        Route("/workspace/mcp/connections/{connection_id}/call", api.ws_mcp_call, methods=["POST"]),
         Route("/workspace/mcp/connections/{connection_id}/check", api.ws_mcp_check, methods=["POST"]),
         Route("/workspace/mcp/presets", api.ws_mcp_presets),
         Route("/workspace/mcp/connections", api.ws_mcp_connections),
@@ -1448,9 +1533,14 @@ def build_api(engine: Engine, server: MCPServer, *, economics_dir: str | Path | 
         Route("/jobs/{job_id}/timeline", api.ws_timeline),
         Route("/jobs/{job_id}/evidence/search", api.ws_evidence_search),
         Route("/jobs/{job_id}/completion", api.ws_completion),
+        Route("/jobs/{job_id}/reliability", api.reliability),
+        Route("/jobs/{job_id}/incidents/{incident_id}/ack", api.acknowledge_incident, methods=["POST"]),
         Route("/jobs/{job_id}/audit-export", api.ws_audit_export),
+        Route("/jobs/{job_id}/story", api.job_story),
     ]
     app = Starlette(routes=routes, exception_handlers={EngineError: _engine_error})
+    app.state.api = api
+    app.state.usage_routes = usage_routes
     app.state.assistant = assistant
     return app
 
@@ -1459,6 +1549,11 @@ def mount_api(mcp_app: Starlette, api: Starlette) -> Starlette:
     """Serve ``api`` at ``/api`` from the MCP app itself: one process, one port, one auth wrapper, one lifespan."""
     from starlette.routing import Mount
 
+    if usage_routes := getattr(api.state, "usage_routes", None):
+        # The public contract uses /v1. Also keep these routes under the existing same-origin /api mount.
+        mcp_app.router.routes.insert(0, Mount("/v1", routes=[
+            Route(route.path.removeprefix("/v1"), route.endpoint, methods=route.methods) for route in usage_routes
+        ]))
     lifespan = mcp_app.router.lifespan_context
 
     @contextlib.asynccontextmanager

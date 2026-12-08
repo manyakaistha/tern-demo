@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fmtDuration, label, STATUS_TEXT } from "./format";
+import { fmtDuration, label, labelParts, STATUS_TEXT } from "./format";
 import type { ActivityJob, Step } from "./types";
 
 const ROW = 30;
@@ -86,7 +86,10 @@ export function Timeline({ job, now }: { job: ActivityJob; now: number }) {
               <g key={s.id} className={`act-lane act-${s.status}`} transform={`translate(0 ${y})`}>
                 <rect className="act-lane-bg" x={0} y={0} width={width} height={ROW} data-odd={i % 2 ? "true" : undefined} />
                 <text className="act-lane-name" x={4} y={ROW / 2 + 4}>
-                  {label(s.label).length > 44 ? `${label(s.label).slice(0, 43)}…` : label(s.label)}
+                  {(() => {
+                    const { name, synthetic } = labelParts(s.label);
+                    return <>{name.length > 44 ? `${name.slice(0, 43)}…` : name}{synthetic && <tspan className="act-synthetic"> (synthetic)</tspan>}</>;
+                  })()}
                   <title>{label(s.label)}</title>
                 </text>
                 {b ? (

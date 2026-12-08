@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ConnectorLogo } from "../settings/ConnectorLogo";
 import { Icon } from "../shell/Icon";
 import { decisionNeeded, draftApprovalConsequence, workspaceCopy, WorkspaceText, workspaceTime } from "../ui";
 import { AssistantError, isReview, post, type ChatAction, type Outcome, type Receipt, type Review } from "./assistant";
@@ -9,6 +10,15 @@ type ActionProgress = {
   receipt?: Receipt;
   outcome?: Outcome;
 };
+
+function connectorNote(receipt: Receipt) {
+  if (receipt.kind === "connector_call") {
+    const app = String(receipt.connector ?? "the app"), tool = String(receipt.tool ?? "tool");
+    if (receipt.outcome_unknown) return `Sent to ${app} (${tool}), but the result is unknown. Check ${app} before retrying.`;
+    return receipt.ok === false || receipt.is_error ? `${app} reported an error for ${tool}.` : `Done in ${app} (${tool}).`;
+  }
+  return receipt.status === "APPROVED" ? "Approval recorded." : "Completed.";
+}
 
 export function ReceiptView({ receipt, summary, suppliers }: {
   receipt: Receipt;
@@ -92,14 +102,16 @@ export function ActionCard({ action, threadId, disabled, progress, review, suppl
     }
   }
 
-  const cardTitle = action.title ?? (action.money ? "Approve purchase order draft" : action.label);
+  const cardTitle = action.title ?? (action.money && action.kind !== "connector_call" ? "Approve purchase order draft" : action.label);
   const openJob = action.job_id
     ? `?view=detail&${new URLSearchParams({ job: action.job_id })}`
     : undefined;
   return (
     <section className={`assistant-card${action.money ? " money-card" : ""}`} aria-label={workspaceCopy(cardTitle, suppliers).replace(/\(SYNTHETIC\)/gi, "Synthetic")}>
       <div className="assistant-card-heading">
-        <span className="assistant-card-icon"><Icon name={action.money ? "lock" : isReview(action) ? "inbox" : "jobs"} /></span>
+        {action.kind === "connector_call" && action.connector
+          ? <ConnectorLogo id={action.connector} label={action.label} />
+          : <span className="assistant-card-icon"><Icon name={action.kind === "connector_call" ? "plug" : action.money ? "lock" : isReview(action) ? "inbox" : "jobs"} /></span>}
         <strong><WorkspaceText text={cardTitle} suppliers={suppliers} /></strong>
         {action.money && state === "staged" && <span className="review-badge">Type or tap to confirm</span>}
       </div>
@@ -124,7 +136,7 @@ export function ActionCard({ action, threadId, disabled, progress, review, suppl
       )}
       {consequence && <p><WorkspaceText text={consequence} suppliers={suppliers} /></p>}
       {state === "done" ? (
-        receipt ? <p className="action-done-note">{receipt.status === "APPROVED" ? "Approval recorded." : "Completed."}</p> : <p className="action-done-note">
+        receipt ? <p className="action-done-note">{connectorNote(receipt)}{receipt.auto_approved === true && <> Approved automatically (Unrestricted mode).</>}</p> : <p className="action-done-note">
           Completed — receipt unavailable{openJob && <>, <a className="action-job-link" href={openJob}>open job</a></>}
         </p>
       ) : state === "stale" || state === "expired" ? (

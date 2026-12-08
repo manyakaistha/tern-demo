@@ -1,0 +1,231 @@
+{
+  "key": "1313184b15d54b4995f354618d8769d1811a49b4272e9b5f14bdaff379b3d9d1",
+  "model": "claude-sonnet-5-5",
+  "provider": "claude_code",
+  "response": {
+    "blanket_claims": [],
+    "lead_time": [
+      {
+        "quote": "30-34 weeks ARO approved submittals",
+        "unit_id": "d1/b11"
+      },
+      {
+        "quote": "Lead time 30-34 weeks ARO approved submittals",
+        "unit_id": "d0/e1"
+      }
+    ],
+    "line_items": [
+      {
+        "amount_quote": "$1,165,550",
+        "desc_quote": "Item #26-04 switchgear lineup, complete",
+        "line": 1,
+        "unit_id": "d1/t1.r1"
+      },
+      {
+        "amount_quote": "$0 - included",
+        "desc_quote": "Freight FOB jobsite",
+        "line": 2,
+        "unit_id": "d1/t1.r2"
+      },
+      {
+        "amount_quote": "$22,400",
+        "desc_quote": "Seismic certification + anchorage calcs",
+        "line": 3,
+        "unit_id": "d1/t1.r3"
+      },
+      {
+        "amount_quote": "$0 - included",
+        "desc_quote": "Factory witness test (2 attendees)",
+        "line": 4,
+        "unit_id": "d1/t1.r4"
+      },
+      {
+        "amount_quote": "$106,400",
+        "desc_quote": "Startup & commissioning support",
+        "line": 5,
+        "unit_id": "d1/t1.r5"
+      }
+    ],
+    "package_alias": [
+      {
+        "quote": "Item #26-04",
+        "unit_id": "d1/b5"
+      },
+      {
+        "quote": "Item #26-04 switchgear lineup",
+        "unit_id": "d1/t1.r1"
+      }
+    ],
+    "printed_total": [
+      {
+        "amount_quote": "$1,294,350",
+        "unit_id": "d1/b7"
+      },
+      {
+        "amount_quote": "$1,294,350",
+        "unit_id": "d0/e1"
+      }
+    ],
+    "rev": [
+      {
+        "letter": "B",
+        "quote": "QUOTATION REVISION B",
+        "unit_id": "d1/b3"
+      },
+      {
+        "letter": "A",
+        "quote": "Quotation Rev A",
+        "unit_id": "d2/b1"
+      }
+    ],
+    "scope": [
+      {
+        "evidence": [
+          {
+            "quote": "Amount=$0 - included | Description=Freight FOB jobsite",
+            "unit_id": "d1/t1.r2"
+          }
+        ],
+        "item": "freight_to_jobsite",
+        "status": "INCLUDED_ZERO"
+      },
+      {
+        "evidence": [
+          {
+            "quote": "Rigging and setting by electrical contractor",
+            "unit_id": "d1/b12"
+          }
+        ],
+        "item": "rigging_offload_set",
+        "status": "EXCLUDED"
+      },
+      {
+        "evidence": [
+          {
+            "quote": "Amount=$22,400 | Description=Seismic certification + anchorage calcs",
+            "unit_id": "d1/t1.r3"
+          }
+        ],
+        "item": "seismic_cert_anchoring",
+        "status": "INCLUDED_PRICED"
+      },
+      {
+        "evidence": [
+          {
+            "quote": "Amount=$0 - included | Description=Factory witness test (2 attendees)",
+            "unit_id": "d1/t1.r4"
+          }
+        ],
+        "item": "factory_witness_test",
+        "status": "INCLUDED_ZERO"
+      },
+      {
+        "evidence": [
+          {
+            "quote": "Amount=$106,400 | Description=Startup & commissioning support",
+            "unit_id": "d1/t1.r5"
+          }
+        ],
+        "item": "startup_field_service",
+        "status": "INCLUDED_PRICED"
+      }
+    ],
+    "tech": [
+      {
+        "param": "interrupting_rating_kA_480V",
+        "quote": "100 kAIC frames per specification clause 2.2.B",
+        "unit_id": "d1/b5",
+        "value_text": "100 kAIC"
+      },
+      {
+        "param": "interrupting_rating_kA_480V",
+        "quote": "100 kAIC frames per specification clause 2.2.B",
+        "unit_id": "d0/e1",
+        "value_text": "100 kAIC"
+      },
+      {
+        "param": "interrupting_rating_kA_480V",
+        "quote": "65kAIC @ 480V frames",
+        "unit_id": "d2/Clarifications!B4",
+        "value_text": "65kAIC"
+      },
+      {
+        "param": "main_bus_ampacity_A",
+        "quote": "5000A copper",
+        "unit_id": "d2/Clarifications!B5",
+        "value_text": "5000A"
+      },
+      {
+        "param": "bus_material",
+        "quote": "5000A copper",
+        "unit_id": "d2/Clarifications!B5",
+        "value_text": "copper"
+      },
+      {
+        "param": "breaker_type",
+        "quote": "Drawout ANSI power circuit breaker, LSIG trip",
+        "unit_id": "d2/Clarifications!B6",
+        "value_text": "Drawout ANSI power circuit breaker, LSIG trip"
+      },
+      {
+        "param": "arc_flash_mitigation",
+        "quote": "Maintenance mode switch (ERMS)",
+        "unit_id": "d2/Clarifications!B7",
+        "value_text": "Maintenance mode switch (ERMS)"
+      },
+      {
+        "param": "seismic_certification",
+        "quote": "IBC certified, Sds=1.0",
+        "unit_id": "d2/Clarifications!B8",
+        "value_text": "IBC certified, Sds=1.0"
+      },
+      {
+        "param": "finish",
+        "quote": "ANSI 61 light gray",
+        "unit_id": "d2/Clarifications!B9",
+        "value_text": "ANSI 61 light gray"
+      },
+      {
+        "param": "warranty_months",
+        "quote": "24 months",
+        "unit_id": "d2/Clarifications!B10",
+        "value_text": "24 months"
+      },
+      {
+        "param": "standard",
+        "quote": "UL 1558 / ANSI C37.20.1",
+        "unit_id": "d2/Clarifications!B13",
+        "value_text": "UL 1558 / ANSI C37.20.1"
+      },
+      {
+        "param": "factory_witness_test",
+        "quote": "owner witness test, 2 attendees",
+        "unit_id": "d2/Clarifications!B14",
+        "value_text": "owner witness test, 2 attendees"
+      }
+    ]
+  },
+  "usage": {
+    "cache_read_tokens": 1972,
+    "cache_write_1h_tokens": 4357,
+    "cache_write_tokens": 4357,
+    "calls": 1,
+    "input_tokens": 4898,
+    "models": [
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "output_tokens": 2502,
+    "provider": "claude_code",
+    "reasoning_tokens": 519,
+    "recorded_cache_read_tokens": 0,
+    "recorded_cache_write_1h_tokens": 0,
+    "recorded_cache_write_tokens": 0,
+    "recorded_input_tokens": 0,
+    "recorded_output_tokens": 0,
+    "recorded_reasoning_tokens": 0,
+    "replay": false,
+    "reported_cost_usd": 0.042853800000000004,
+    "subscription": true
+  }
+}

@@ -283,7 +283,7 @@ export function VoicePill({
     prevStateRef.current = state;
     if (prev === state) return;
     if (state === "listening") {
-      setLiveStatus("Listening. Tap or press Enter to finish, Escape to cancel.");
+      setLiveStatus("Listening. Press Enter to send, tap to review first, Escape to cancel.");
     } else if (state === "transcribing") {
       setLiveStatus("Transcribing speech");
     } else if (state === "speaking") {

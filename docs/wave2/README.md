@@ -16,7 +16,7 @@ re-runs `make verify` after each merge.
    - `amber_connectors_sdk.blobs.BlobStore`: `sha256:<hex>` at `$AMBER_BLOB_DIR/<hex[:2]>/<hex>`.
      Every `artifact_id` and `*_ref` input resolves through it.
    - `amber_connectors_sdk.sandbox_mail.SandboxMail` and `amber_connectors_sdk.sqlite_actor.SqliteActor`.
-   - Contracts in `packages/amber_schemas/contracts/`. Tool names and in/out shapes come from
+   - Contracts in `packages/amber_schemas/src/amber_schemas/contracts/`. Tool names and in/out shapes come from
      `x-tool-registry`, and responses must pass `validate_boundary`.
 3. **One workspace member per server:** `servers/<mcp_name>/pyproject.toml` (uv_build; deps on
    `amber-schemas`, `amber-connectors-sdk`, `mcp==2.3.0` with `[tool.uv.sources] … = { workspace = true }`),

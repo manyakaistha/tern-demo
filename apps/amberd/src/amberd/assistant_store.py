@@ -31,6 +31,12 @@ _SCHEMA = (
         source TEXT NOT NULL, page TEXT NOT NULL)""",
     """CREATE INDEX IF NOT EXISTS assistant_routines_owner ON assistant_routines(tenant, actor)""",
     """CREATE TABLE IF NOT EXISTS assistant_maintenance(task TEXT PRIMARY KEY, ran_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS assistant_settings(
+        tenant TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_by TEXT, updated_at REAL,
+        PRIMARY KEY(tenant, key))""",
+    """CREATE TABLE IF NOT EXISTS assistant_settings_log(
+        tenant TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, changed_by TEXT, changed_at REAL NOT NULL,
+        detail TEXT NOT NULL)""",
 )
 
 
@@ -177,6 +183,27 @@ def action_row(c, owner, thread_id, action_id):
     return row
 
 
+def setting(c, tenant, key):
+    return c.execute("SELECT * FROM assistant_settings WHERE tenant=? AND key=?", (tenant, key)).fetchone()
+
+
+def settings(c, key):
+    return c.execute("SELECT * FROM assistant_settings WHERE key=?", (key,)).fetchall()
+
+
+def put_setting(c, tenant, key, value, by, at):
+    c.execute(
+        """INSERT INTO assistant_settings VALUES (?, ?, ?, ?, ?) ON CONFLICT(tenant, key)
+           DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at""",
+        (tenant, key, value, by, at),
+    )
+
+
+def in_view(action, visible):
+    """Connector actions carry no job: they are scoped by their owner's thread, not by job visibility."""
+    return visible is None or not action.get("job_id") or action["job_id"] in visible
+
+
 def pending_money(c, owner, thread_id):
     thread(c, owner, thread_id)
     return c.execute(
@@ -188,7 +215,7 @@ def pending_money(c, owner, thread_id):
 def claim_money_turn(c, owner, thread_id, confirm, visible):
     pending = pending_money(c, owner, thread_id)
     candidate = pending[0] if confirm and len(pending) == 1 else None
-    if candidate and (visible is None or json.loads(candidate["action"])["job_id"] in visible):
+    if candidate and in_view(json.loads(candidate["action"]), visible):
         # Consume the stage before authorizing/resolving asynchronously. Only this
         # turn can use the reservation, and the resolver still checks the packet.
         c.execute("UPDATE assistant_actions SET state='confirming' WHERE id=?", (candidate["id"],))
@@ -196,7 +223,7 @@ def claim_money_turn(c, owner, thread_id, confirm, visible):
     c.executemany("UPDATE assistant_actions SET state='expired' WHERE id=?", [(row["id"],) for row in pending])
     return None, [
         action | {"state": "expired"} for action in (json.loads(row["action"]) for row in pending)
-        if visible is None or action["job_id"] in visible
+        if in_view(action, visible)
     ]
 
 

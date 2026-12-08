@@ -13,8 +13,10 @@ Registered in ``nodes.BUILTIN_HANDLERS``. This module must not import ``nodes`` 
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from amber_harness import core
 from amber_harness.context import NodeContext
 from amber_harness.core import EngineError
 
@@ -78,12 +80,14 @@ class CompleteCheck:
     side_effecting = False
 
     async def run(self, ctx: NodeContext, params: dict[str, Any]) -> dict[str, Any]:
-        edges, nodes, committed = await ctx.engine.store.read(lambda c: (
+        edges, nodes, committed, skipped = await ctx.engine.store.read(lambda c: (
             [(r[0], r[1]) for r in c.execute("SELECT from_node, to_node FROM dag_edges WHERE job_id=?", (ctx.job_id,))],
             {r[0]: r[1] for r in c.execute("SELECT node_id, node_type FROM dag_nodes WHERE job_id=?", (ctx.job_id,))},
             {r[0]: r[1] for r in c.execute(
                 "SELECT node_id, COUNT(*) FROM idempotency_ledger WHERE job_id=? AND status='COMMITTED' GROUP BY node_id",
-                (ctx.job_id,))}))
+                (ctx.job_id,))},
+            {r["node_id"] for r in c.execute("SELECT * FROM dag_nodes WHERE job_id=? AND status='SKIPPED'", (ctx.job_id,))
+             if core.loop_confirmation(c, ctx.job_id, json.loads(r["params"])) is not None}))
         parents: dict[str, set[str]] = {}
         for a, b in edges:
             parents.setdefault(b, set()).add(a)
@@ -97,6 +101,9 @@ class CompleteCheck:
         summary: list[dict[str, Any]] = []
         problems: list[str] = []
         for nid in sorted(seen):
+            if nid in skipped:
+                summary.append({"node": nid, "type": nodes[nid], "skipped": "loop_event_received"})
+                continue
             out = await ctx.upstream(nid)
             row: dict[str, Any] = {"node": nid, "type": nodes[nid]}
             if nodes[nid] == "mcp.call":
@@ -116,4 +123,4 @@ class CompleteCheck:
         if problems:
             raise EngineError("INVALID_INPUT", "complete.check failed: " + "; ".join(problems))
         return {"verified": True, "checked": sorted(seen), "summary": summary,
-                "effects_committed": sum(1 for r in summary if r["type"] == "effect.email")}
+                "effects_committed": sum(1 for r in summary if r["type"] == "effect.email" and not r.get("skipped"))}

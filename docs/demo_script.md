@@ -8,12 +8,12 @@ Abbreviations: RFQ is request for quotation, PO is purchase order, ERP is enterp
 
 ## What the runner does before the first frame
 
-`make demo` (or `uv run --all-packages python scripts/demo.py --manual-rev-b`) does all of this before it prints the Mission Control URL, in about a minute:
+`make demo` (or `uv run --all-packages python scripts/demo.py --manual-rev-b`) does all of this before it prints the Tern URL, in roughly 70 s (one recorded run, 72.5 s, see `PROGRESS.md` issue #16):
 
-- starts 9 MCP servers, amberd on 8700 and the demo-control service on 8710, then Mission Control on 5173;
+- starts 9 MCP servers, amberd on 8700 and the demo-control service on 8710, then Tern (the web app, formerly Mission Control) on 5173;
 - creates Job #1 (procurement) and approves its plan ticket as `script:alpha-reviewer` (scripted);
 - sends the four RFQs through the dispatch gate (4 COMMITTED rows in the ledger, each from a single-use receipt) and ingests every vendor reply, including the V-C scan through OCR;
-- acknowledges the escalation tickets (V-A $54,000 arithmetic discrepancy, V-C critical non-compliance, V-C evidence conflict) as `script:alpha-reviewer`;
+- acknowledges the escalation tickets (V-A $54,000 arithmetic discrepancy, V-B critical non-compliance, V-B evidence conflict) as `script:alpha-reviewer`;
 - creates and finishes Job #2 (late-submittal chase);
 - with `--manual-rev-b`, stops with Job #1 at `WAITING_HUMAN` on the V-C award ticket and Rev B not yet injected.
 
@@ -23,7 +23,7 @@ So the recording opens on a job whose mail has already arrived. Do not narrate t
 
 | Region | Content |
 |---|---|
-| Left two thirds | Mission Control at `http://127.0.0.1:5173`: tabs Live DAG, Citations, HITL inbox, Economics, Ledger & timeline, plus the Demo controls button at the top right |
+| Left two thirds | Tern at `http://127.0.0.1:5173`. Pages: Ask Tern, Inbox, Jobs, Activity. Job tabs: Overview, Workflow (the DAG), Evidence (citations and verified reports), Decisions (approval tickets), and a `···` menu with Execution plan, Activity timeline, Action history (the ledger), Costs & usage (economics), Search evidence and Completion & export. The Demo controls button is in the app. The beat tables below use the older tab names Live DAG, Citations, HITL inbox, Economics and Ledger & timeline; read them as Workflow, Evidence, Decisions, Costs & usage and Action history. |
 | Right third | Terminal in the repo root running the runner, font size 16 or larger |
 
 Use 1920x1080, browser zoom 100%, notifications off. Below about 1000 px wide the Demo controls popover is clipped at the left edge, so keep the browser wide.
@@ -33,10 +33,10 @@ Use 1920x1080, browser zoom 100%, notifications off. Below about 1000 px wide th
 Run this 15 minutes before recording.
 
 - [ ] `uv run --all-packages python .claude/skills/verify-amber/scripts/doctor.py` prints `DOCTOR: OK`. It checks load, Tesseract on PATH, stray processes, a clean tree and line-ending drift. A shell opened before Tesseract was installed does not have it on PATH: open a new shell.
-- [ ] Ports 8700, 8710 and 5173 are free: `Get-NetTCPConnection -LocalPort 8700,8710,5173 -ErrorAction SilentlyContinue` prints nothing.
+- [ ] Ports 8700, 8710 and 5173 are free. On Windows, `Get-NetTCPConnection -LocalPort 8700,8710,5173 -ErrorAction SilentlyContinue` prints nothing. On macOS or Linux, `lsof -nP -iTCP:8700 -iTCP:8710 -iTCP:5173 -sTCP:LISTEN` prints nothing.
 - [ ] Nothing heavy is running. The V-C OCR step times out when the CPU is busy. Do not run the test suite during a take.
 - [ ] No API key is exported. Leave `ANTHROPIC_API_KEY` and `GROQ_API_KEY` unset, so the Economics panel shows ESTIMATE.
-- [ ] Start the runner with `--fresh --manual-rev-b`, wait for `Ctrl+C to stop.`, open the printed Mission Control URL and confirm the header reads `WAITING_HUMAN` and `Live`.
+- [ ] Start the runner with `--fresh --manual-rev-b`, wait for `Ctrl+C to stop.`, open the printed Tern URL and confirm the header reads `WAITING_HUMAN` and `Live`.
 - [ ] Recorder: microphone on, system audio off, 30 fps. Keep one spare take.
 
 ## Script
@@ -45,7 +45,7 @@ Times are cumulative from the first frame. Narration is written for about 150 wo
 
 | Time | Screen action | Narration |
 |---|---|---|
-| 0:00 to 0:12 | Title card: "Amber Computer: durable, long-horizon procurement". Cut to Mission Control on Live DAG, terminal visible. | "Long-lead procurement runs for weeks across email, PDFs, an ERP and a schedule. Amber Computer does that work, survives crashes and shows its sources." |
+| 0:00 to 0:12 | Title card: "Amber Computer: durable, long-horizon procurement". Cut to Tern on the Workflow tab, terminal visible. | "Long-lead procurement runs for weeks across email, PDFs, an ERP and a schedule. Amber Computer does that work, survives crashes and shows its sources." |
 | 0:12 to 0:25 | Point at the terminal: the runner's list of 9 MCP servers, amberd, the two job ids. | "One command started the engine, nine specialist and connector servers, and a job that already has its vendor replies in." |
 | 0:25 to 0:45 | Live DAG: one node waiting on the award ticket, the rest succeeded. Open HITL inbox: the plan ticket shows APPROVED by `script:alpha-reviewer`, and three `Escalation:` tickets acknowledged by the same scripted identity. | "The demo picks a shipped procurement template and seeds its parameters. Nothing left the building without an approved ticket, and these approvals are scripted. The agent also escalated three concerns before it would propose an award." |
 | 0:45 to 1:05 | Ledger & timeline: four `email.send_email` rows, all COMMITTED. Scroll the timeline past `SIDE_EFFECT_PREPARED` and `SIDE_EFFECT_COMMITTED`. | "Each RFQ needed a single-use receipt from an approved ticket bound to the exact packet shown, then went through an idempotency ledger: recorded before the send, committed after it. A plan without an approval sends no mail and writes no ledger rows." |
@@ -53,10 +53,10 @@ Times are cumulative from the first frame. Narration is written for about 150 wo
 | 1:25 to 1:45 | Demo controls, Resume. The badge returns to Live in about 8 s. Ledger still shows 4 rows. | "On restart the engine reconciles the ledger before it does anything. Still four emails, zero duplicates." |
 | 1:45 to 2:20 | Citations, Verified report: Bid tab. Point at the amber banner `ARITHMETIC_DELTA: vendor V-A printed total differs from its line-item sum by 54000`. Click a V-A citation; the viewer opens the page with the box drawn. | "The lowest printed bid is not the cheapest. V-A's printed total is fifty-four thousand dollars off its own line items, and its exclusions sit in footnotes. Every number opens its source with the box drawn on the page." |
 | 2:20 to 2:45 | Verified report: Compliance matrix (47 citations). Open the R-02 row for V-B: spec 100 kA against the vendor's 65 kAIC data. | "The spec asks for 100 kA. V-B's data sheet says 65. The compliance matrix records it with both citations, and the recommendation keeps V-B Rev A out." |
-| 2:45 to 3:00 | HITL inbox: the open award ticket "Approve V-C Rev A", USD 1,329,000. Demo controls, Inject Rev B. | "The award ticket for V-C is open. While it waits, V-B sends Revision B." |
-| 3:00 to 3:25 | Ledger & timeline: five `NODE_INVALIDATED` events (quote:V-B, level_bids, schedule_risk:V-B, recommend, hitl_award), then the re-run. Switch to Live DAG: back to 25 succeeded, 1 waiting, 1 pending. | "It re-ran only what depended on the revision: five nodes. The other twenty-two stayed as they were." |
+| 2:45 to 3:00 | HITL inbox: the open award ticket "Approve V-C Rev A", USD 1,329,000. Sandbox demo → Add Revision B. | "The award ticket for V-C is open. While it waits, V-B sends Revision B." |
+| 3:00 to 3:25 | Ledger & timeline: five `NODE_INVALIDATED` events (quote:V-B, level_bids, schedule_risk:V-B, recommend, hitl_award), then the re-run. Switch to Live DAG: back to 25 succeeded, 1 waiting, 1 pending. | "It re-ran only what depended on the revision: five nodes. The rest stayed as they were (21 reused in the recorded run)." |
 | 3:25 to 3:45 | HITL inbox: the V-C ticket now reads SUPERSEDED · STALE. Click "Approve anyway". The banner reads `STALE_NONCE: refused by the engine`. The new ticket reads "Approve V-B Rev B" and shows three figures: vendor price $1,294,350, owner adders $24,000, leveled total $1,318,350. The V-A discrepancy escalation re-opens before it. | "An approval of the old ticket is refused. The recommendation moves to V-B Rev B: a vendor price of $1,294,350 plus $24,000 of owner adders is a leveled $1,318,350, against $1,329,000 for V-C. The verdicts list all four vendors; V-D is excluded as a no-bid." |
-| 3:45 to 4:05 | Live DAG: click `schedule_risk:V-A`. In the drawer point at the P80 date and the negative float against the need date. Mission Control has no fan chart. | "V-A would be cheaper still, but its 80th percentile delivery lands after the need date, so it is not recommended. For V-B the forecast at the January 11 award date is earlier than the one against the March 15 order-by date, which is shown as a sensitivity only (observed 2027-11-01 versus 2028-01-03)." |
+| 3:45 to 4:05 | Live DAG: click `schedule_risk:V-A`. In the drawer point at the P80 date and the negative float against the need date. Tern has no fan chart. | "V-A would be cheaper still, but its 80th percentile delivery lands after the need date, so it is not recommended. For V-B the forecast at the January 11 award date is earlier than the one against the March 15 order-by date, which is shown as a sensitivity only (observed 2027-11-01 versus 2028-01-03)." |
 | 4:05 to 4:20 | HITL inbox: Approve the V-B Rev B ticket (this click is a person, not the script). Header turns SUCCEEDED. Live DAG: click `po_draft`; the drawer shows `"status": "DRAFT"` and `amount_usd` 1294350 with terms. Citations: Award packet reads `final · 0 unverified claims`, 9 award citations. | "The award is a human decision. The agent drafts a purchase order at the vendor's quoted price, $1,294,350, and a packet with zero unverified claims. A person issues it in the ERP." |
 | 4:20 to 4:35 | Economics tab: the ESTIMATE badge. Terminal or slide: `317 passed, 5 deselected` from the release gate. | "These costs are an ESTIMATE, not a measurement. The live cost run is inconclusive: the free Groq tier caps requests at 8,000 tokens per minute and our quote requests are about 17,000. This is the evidence we do have." |
 | 4:35 to 4:42 | Demo controls: `POST http://127.0.0.1:8710/demo/advance` with `{"days": 3}`, then open `http://127.0.0.1:8710/demo/proof.md?job=<id>` (bearer token as printed). | "Work that takes days: the engine clock moves three days and the proof export lists what was sent, approved and handed off. In this demo every quote already arrived, so no reminder fires here. The day-3 reminder and day-5 escalation are proven in a scenario test, with a late revision, an ERP outage, a kill, and one PO at the end." |
@@ -92,9 +92,9 @@ Keep recording. Restart the take only if the failure happens in the first 60 sec
 | Failure | Action |
 |---|---|
 | The runner does not start, or a port is taken | Stop, run the port check, rerun with `--fresh`. |
-| Mission Control shows Offline and no job | Wait 10 s: the page picks the job up once amberd answers. Otherwise reload. |
+| Tern shows Offline and no job | Wait 10 s: the page picks the job up once amberd answers. Otherwise reload. |
 | Simulate crash or Resume does nothing | Run `uv run --all-packages python -m pytest -q evals/test_t01_kill9_resume.py` off camera and play the output under the same narration. |
 | The OCR step times out during the runner | Confirm Tesseract is on PATH and the CPU is idle, then rerun with `--fresh`. |
-| Inject Rev B does nothing | `POST http://127.0.0.1:8710/demo/inject-rev-b` with the bearer token the runner printed. |
+| Add Revision B does nothing | `POST http://127.0.0.1:8710/demo/inject-rev-b` with the bearer token (start the runner with `--token` so you know it; the log masks it). |
 | Citation viewer shows a blank page | Click the next citation. A scanned page has no text layer, and the viewer says so. |
 | Economics panel shows MEASURED | Do not say "measured". T-17 is INCONCLUSIVE. Say ESTIMATE. |

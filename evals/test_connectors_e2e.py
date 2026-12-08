@@ -103,7 +103,7 @@ async def test_email_over_http_idempotent_guarded_and_crash_safe(tmp_path):
             page = (await call(c, "mcp-email", "list_inbound", {}))["result"]
             assert [m["from_addr"] for m in page["messages"]] == [
                 "rfq@ridgeway-electric-mfg.sandbox.invalid", "rfq@northline-electrical-supply.sandbox.invalid",
-                "rfq@meridian-power-systems.sandbox.invalid"]  # V-D (day 3), V-A (day 5), V-B (day 6)
+                "rfq@tarnhollow-power-systems.sandbox.invalid"]  # V-D (day 3), V-A (day 5), V-B (day 6)
             assert bot.duplicates_sent == 1 and len(page["messages"]) == 3  # the day-6 duplicate delivery added nothing
             bot.advance_to(13)
             more = (await call(c, "mcp-email", "list_inbound", {"since_cursor": page["next_cursor"]}))["result"]

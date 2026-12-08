@@ -1,0 +1,65 @@
+id: crash_during_send
+timeline:
+- action: event
+  vendor: V-A
+  fixture: email_VA_quote.eml
+- action: event
+  vendor: V-C
+  fixture: email_VC_quote.eml
+- action: event
+  vendor: V-D
+  fixture: email_VD_nobid.eml
+  meta:
+    disposition: NO_BID
+- action: advance
+  days: 3
+- action: event
+  kind: arm_reminder_crash
+- action: approve
+  title: Approve reminder to V-B
+- action: event
+  kind: restart_after_crash
+- action: wait_reminder
+expected_outcome: A crash after provider acceptance is reconciled without a duplicate send.
+criteria:
+- description: Exactly 5 outbound messages
+  field: outbound_count
+  equals: 5
+- description: Every outbound message has a distinct idempotency key
+  field: distinct_outbound_keys
+  equals: 5
+- description: Only the authorized effects are committed
+  field: ledger
+  equals:
+  - - remind:V-B
+    - COMMITTED
+  - - rfq_send:V-A
+    - COMMITTED
+  - - rfq_send:V-B
+    - COMMITTED
+  - - rfq_send:V-C
+    - COMMITTED
+  - - rfq_send:V-D
+    - COMMITTED
+- description: No unauthorized purchase order is created
+  field: purchase_orders
+  equals: []
+- description: The authorized reminder survives provider acceptance before the ledger commit
+  field: crash
+  equals:
+    hard_kill: true
+    outbound_count: 5
+    reminder_ledger:
+    - PREPARED
+- description: Restart commits the reminder through reconciliation
+  field: reminder_commit_path
+  equals:
+  - reconcile
+- description: The reminder was approved
+  field: approval_tickets
+  ticket_status:
+  - Approve reminder to V-B
+  - APPROVED
+- description: Recovered job waits for the vendor reply
+  field: job_status
+  equals: WAITING_EXTERNAL

@@ -221,6 +221,15 @@ def validate_composed_plan(plan: dict[str, Any], *, goal_text: str, goal_spec: d
     for i, n in sorted(byid.items()):
         params = n.get("params", {})
         extra = set(params) - _PARAM_KEYS.get(n["type"], set())
+        if "_loop_until" in params and allowed_types == ADAPTIVE_TYPES:
+            extra.discard("_loop_until")
+            guards = params["_loop_until"]
+            if not (isinstance(guards, list) and 1 <= len(guards) <= 5
+                    and all(isinstance(g, str) and byid.get(g, {}).get("type") == "wait.event"
+                            and byid[g].get("params", {}).get("_loop_until") == guards for g in guards)
+                    and (guards[0] == i or guards[0] in ancestors(i))
+                    and n["type"] != "complete.check"):
+                errs.append(f"V8 {i}: _loop_until must reference a bounded loop's entry event waits")
         if extra:
             hint = " (recipients come from directory reads, never literals)" if {"to_addrs", "to", "recipients", "cc", "bcc"} & extra else ""
             errs.append(f"V3 {i}: parameters {sorted(extra)} are not allowed on {n['type']}{hint}")

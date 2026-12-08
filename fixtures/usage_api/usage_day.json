@@ -1,0 +1,1300 @@
+{
+ "window": {
+  "from": "2026-11-09T00:00:00Z",
+  "to": "2026-12-09T00:00:00Z",
+  "bucket": "day"
+ },
+ "pricing_version": "anthropic-2026-11-03+overrides-3",
+ "totals": {
+  "calls": 3481,
+  "input_tokens": 9461353,
+  "cache_read_tokens": 78399439,
+  "cache_write_tokens": 3639539,
+  "output_tokens": 4541409,
+  "reasoning_tokens": 440027,
+  "total_tokens": 96041740,
+  "cost_usd": 78.714865,
+  "billed_usd": 10.147842,
+  "imputed_usd": 68.567023,
+  "reported_usd": 10.188434,
+  "cache_savings_usd": 117.262867,
+  "cost_by_type": {
+   "input": 15.220612,
+   "cache_read": 13.029207,
+   "cache_write": 9.025864,
+   "output": 41.439182
+  },
+  "cache_hit_rate": 0.8568,
+  "replay_calls": 213,
+  "unpriced_calls": 356,
+  "error_calls": 9
+ },
+ "by_provider": [
+  {
+   "provider": "claude_code",
+   "calls": 1290,
+   "input_tokens": 3571482,
+   "cache_read_tokens": 30604830,
+   "cache_write_tokens": 2097270,
+   "output_tokens": 1688382,
+   "reasoning_tokens": 0,
+   "total_tokens": 37961964,
+   "cost_usd": 53.086388,
+   "billed_usd": 0.0,
+   "imputed_usd": 53.086388,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 82.633041,
+   "cost_by_type": {
+    "input": 10.714446,
+    "cache_read": 9.181449,
+    "cache_write": 7.864762,
+    "output": 25.32573
+   },
+   "cache_hit_rate": 0.8437,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 0
+  },
+  {
+   "provider": "anthropic",
+   "calls": 606,
+   "input_tokens": 1776813,
+   "cache_read_tokens": 15318534,
+   "cache_write_tokens": 928881,
+   "output_tokens": 910434,
+   "reasoning_tokens": 0,
+   "total_tokens": 18934662,
+   "cost_usd": 9.021938,
+   "billed_usd": 9.021938,
+   "imputed_usd": 0.0,
+   "reported_usd": 9.058025,
+   "cache_savings_usd": 13.786681,
+   "cost_by_type": {
+    "input": 1.776813,
+    "cache_read": 1.531853,
+    "cache_write": 1.161101,
+    "output": 4.55217
+   },
+   "cache_hit_rate": 0.8499,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 2
+  },
+  {
+   "provider": "groq",
+   "calls": 356,
+   "input_tokens": 1276210,
+   "cache_read_tokens": 9307362,
+   "cache_write_tokens": 613388,
+   "output_tokens": 475792,
+   "reasoning_tokens": 0,
+   "total_tokens": 11672752,
+   "cost_usd": 0.0,
+   "billed_usd": 0.0,
+   "imputed_usd": 0.0,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 0.0,
+   "cost_by_type": {
+    "input": 0.0,
+    "cache_read": 0.0,
+    "cache_write": 0.0,
+    "output": 0.0
+   },
+   "cache_hit_rate": 0.8312,
+   "replay_calls": 0,
+   "unpriced_calls": 356,
+   "error_calls": 3
+  },
+  {
+   "provider": "replay",
+   "calls": 213,
+   "input_tokens": 0,
+   "cache_read_tokens": 0,
+   "cache_write_tokens": 0,
+   "output_tokens": 0,
+   "reasoning_tokens": 0,
+   "total_tokens": 0,
+   "cost_usd": 0.0,
+   "billed_usd": 0.0,
+   "imputed_usd": 0.0,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 0.0,
+   "cost_by_type": {
+    "input": 0.0,
+    "cache_read": 0.0,
+    "cache_write": 0.0,
+    "output": 0.0
+   },
+   "cache_hit_rate": 0.0,
+   "replay_calls": 213,
+   "unpriced_calls": 0,
+   "error_calls": 0
+  },
+  {
+   "provider": "openai",
+   "calls": 252,
+   "input_tokens": 816707,
+   "cache_read_tokens": 5801841,
+   "cache_write_tokens": 0,
+   "output_tokens": 388341,
+   "reasoning_tokens": 116497,
+   "total_tokens": 7006889,
+   "cost_usd": 1.125905,
+   "billed_usd": 1.125905,
+   "imputed_usd": 0.0,
+   "reported_usd": 1.130408,
+   "cache_savings_usd": 1.305414,
+   "cost_by_type": {
+    "input": 0.204177,
+    "cache_read": 0.145046,
+    "cache_write": 0.0,
+    "output": 0.776682
+   },
+   "cache_hit_rate": 0.8766,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 3
+  },
+  {
+   "provider": "codex_cli",
+   "calls": 764,
+   "input_tokens": 2020141,
+   "cache_read_tokens": 17366872,
+   "cache_write_tokens": 0,
+   "output_tokens": 1078460,
+   "reasoning_tokens": 323530,
+   "total_tokens": 20465473,
+   "cost_usd": 15.480635,
+   "billed_usd": 0.0,
+   "imputed_usd": 15.480635,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 19.537731,
+   "cost_by_type": {
+    "input": 2.525176,
+    "cache_read": 2.170859,
+    "cache_write": 0.0,
+    "output": 10.7846
+   },
+   "cache_hit_rate": 0.8958,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 1
+  }
+ ],
+ "by_model": [
+  {
+   "model": "claude-sonnet-5-5",
+   "provider": "claude_code",
+   "basis": "imputed",
+   "priced": true,
+   "calls": 1290,
+   "input_tokens": 3571482,
+   "cache_read_tokens": 30604830,
+   "cache_write_tokens": 2097270,
+   "output_tokens": 1688382,
+   "reasoning_tokens": 0,
+   "total_tokens": 37961964,
+   "cost_usd": 53.086388,
+   "billed_usd": 0.0,
+   "imputed_usd": 53.086388,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 82.633041,
+   "cost_by_type": {
+    "input": 10.714446,
+    "cache_read": 9.181449,
+    "cache_write": 7.864762,
+    "output": 25.32573
+   },
+   "cache_hit_rate": 0.8437,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 0
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "provider": "anthropic",
+   "basis": "billed",
+   "priced": true,
+   "calls": 606,
+   "input_tokens": 1776813,
+   "cache_read_tokens": 15318534,
+   "cache_write_tokens": 928881,
+   "output_tokens": 910434,
+   "reasoning_tokens": 0,
+   "total_tokens": 18934662,
+   "cost_usd": 9.021938,
+   "billed_usd": 9.021938,
+   "imputed_usd": 0.0,
+   "reported_usd": 9.058025,
+   "cache_savings_usd": 13.786681,
+   "cost_by_type": {
+    "input": 1.776813,
+    "cache_read": 1.531853,
+    "cache_write": 1.161101,
+    "output": 4.55217
+   },
+   "cache_hit_rate": 0.8499,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 2
+  },
+  {
+   "model": "llama-4-scout",
+   "provider": "groq",
+   "basis": "unpriced",
+   "priced": false,
+   "calls": 356,
+   "input_tokens": 1276210,
+   "cache_read_tokens": 9307362,
+   "cache_write_tokens": 613388,
+   "output_tokens": 475792,
+   "reasoning_tokens": 0,
+   "total_tokens": 11672752,
+   "cost_usd": 0.0,
+   "billed_usd": 0.0,
+   "imputed_usd": 0.0,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 0.0,
+   "cost_by_type": {
+    "input": 0.0,
+    "cache_read": 0.0,
+    "cache_write": 0.0,
+    "output": 0.0
+   },
+   "cache_hit_rate": 0.8312,
+   "replay_calls": 0,
+   "unpriced_calls": 356,
+   "error_calls": 3
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "provider": "replay",
+   "basis": "replay",
+   "priced": true,
+   "calls": 213,
+   "input_tokens": 0,
+   "cache_read_tokens": 0,
+   "cache_write_tokens": 0,
+   "output_tokens": 0,
+   "reasoning_tokens": 0,
+   "total_tokens": 0,
+   "cost_usd": 0.0,
+   "billed_usd": 0.0,
+   "imputed_usd": 0.0,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 0.0,
+   "cost_by_type": {
+    "input": 0.0,
+    "cache_read": 0.0,
+    "cache_write": 0.0,
+    "output": 0.0
+   },
+   "cache_hit_rate": 0.0,
+   "replay_calls": 213,
+   "unpriced_calls": 0,
+   "error_calls": 0
+  },
+  {
+   "model": "gpt-5.5-mini",
+   "provider": "openai",
+   "basis": "billed",
+   "priced": true,
+   "calls": 252,
+   "input_tokens": 816707,
+   "cache_read_tokens": 5801841,
+   "cache_write_tokens": 0,
+   "output_tokens": 388341,
+   "reasoning_tokens": 116497,
+   "total_tokens": 7006889,
+   "cost_usd": 1.125905,
+   "billed_usd": 1.125905,
+   "imputed_usd": 0.0,
+   "reported_usd": 1.130408,
+   "cache_savings_usd": 1.305414,
+   "cost_by_type": {
+    "input": 0.204177,
+    "cache_read": 0.145046,
+    "cache_write": 0.0,
+    "output": 0.776682
+   },
+   "cache_hit_rate": 0.8766,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 3
+  },
+  {
+   "model": "gpt-5.5-codex",
+   "provider": "codex_cli",
+   "basis": "imputed",
+   "priced": true,
+   "calls": 764,
+   "input_tokens": 2020141,
+   "cache_read_tokens": 17366872,
+   "cache_write_tokens": 0,
+   "output_tokens": 1078460,
+   "reasoning_tokens": 323530,
+   "total_tokens": 20465473,
+   "cost_usd": 15.480635,
+   "billed_usd": 0.0,
+   "imputed_usd": 15.480635,
+   "reported_usd": 0.0,
+   "cache_savings_usd": 19.537731,
+   "cost_by_type": {
+    "input": 2.525176,
+    "cache_read": 2.170859,
+    "cache_write": 0.0,
+    "output": 10.7846
+   },
+   "cache_hit_rate": 0.8958,
+   "replay_calls": 0,
+   "unpriced_calls": 0,
+   "error_calls": 1
+  }
+ ],
+ "series": [
+  {
+   "bucket_start": "2026-11-09T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.457404,
+   "total_tokens": 439050,
+   "calls": 30
+  },
+  {
+   "bucket_start": "2026-11-09T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 0.748883,
+   "total_tokens": 812136,
+   "calls": 24
+  },
+  {
+   "bucket_start": "2026-11-09T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 134940,
+   "calls": 4
+  },
+  {
+   "bucket_start": "2026-11-09T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 2
+  },
+  {
+   "bucket_start": "2026-11-10T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.376694,
+   "total_tokens": 947760,
+   "calls": 30
+  },
+  {
+   "bucket_start": "2026-11-10T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 1.498774,
+   "total_tokens": 2096976,
+   "calls": 48
+  },
+  {
+   "bucket_start": "2026-11-10T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 605628,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-10T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.02115,
+   "total_tokens": 133866,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-10T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 8
+  },
+  {
+   "bucket_start": "2026-11-11T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.740538,
+   "total_tokens": 2971416,
+   "calls": 84
+  },
+  {
+   "bucket_start": "2026-11-11T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.799825,
+   "total_tokens": 949509,
+   "calls": 33
+  },
+  {
+   "bucket_start": "2026-11-11T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 983500,
+   "calls": 25
+  },
+  {
+   "bucket_start": "2026-11-11T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.025721,
+   "total_tokens": 173817,
+   "calls": 7
+  },
+  {
+   "bucket_start": "2026-11-11T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-11-12T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.472991,
+   "total_tokens": 1027296,
+   "calls": 27
+  },
+  {
+   "bucket_start": "2026-11-12T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.261868,
+   "total_tokens": 2143422,
+   "calls": 54
+  },
+  {
+   "bucket_start": "2026-11-12T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.235537,
+   "total_tokens": 334332,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-12T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 198136,
+   "calls": 8
+  },
+  {
+   "bucket_start": "2026-11-12T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.042983,
+   "total_tokens": 127820,
+   "calls": 7
+  },
+  {
+   "bucket_start": "2026-11-12T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 4
+  },
+  {
+   "bucket_start": "2026-11-13T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 3.325068,
+   "total_tokens": 2568420,
+   "calls": 60
+  },
+  {
+   "bucket_start": "2026-11-13T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.02933,
+   "total_tokens": 1341324,
+   "calls": 38
+  },
+  {
+   "bucket_start": "2026-11-14T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.641815,
+   "total_tokens": 1231890,
+   "calls": 33
+  },
+  {
+   "bucket_start": "2026-11-14T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 1.594771,
+   "total_tokens": 1381050,
+   "calls": 66
+  },
+  {
+   "bucket_start": "2026-11-14T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.843375,
+   "total_tokens": 1204996,
+   "calls": 52
+  },
+  {
+   "bucket_start": "2026-11-14T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 488754,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-14T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.123147,
+   "total_tokens": 695121,
+   "calls": 21
+  },
+  {
+   "bucket_start": "2026-11-15T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.462929,
+   "total_tokens": 501600,
+   "calls": 33
+  },
+  {
+   "bucket_start": "2026-11-15T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.122307,
+   "total_tokens": 98505,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-15T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 537282,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-15T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.074086,
+   "total_tokens": 314880,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-15T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 15
+  },
+  {
+   "bucket_start": "2026-11-16T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.59128,
+   "total_tokens": 1301580,
+   "calls": 36
+  },
+  {
+   "bucket_start": "2026-11-16T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.713324,
+   "total_tokens": 2255292,
+   "calls": 78
+  },
+  {
+   "bucket_start": "2026-11-16T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.260913,
+   "total_tokens": 582046,
+   "calls": 19
+  },
+  {
+   "bucket_start": "2026-11-16T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.058337,
+   "total_tokens": 286974,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-16T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 16
+  },
+  {
+   "bucket_start": "2026-11-17T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 3.849993,
+   "total_tokens": 3424176,
+   "calls": 84
+  },
+  {
+   "bucket_start": "2026-11-17T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.151766,
+   "total_tokens": 748774,
+   "calls": 62
+  },
+  {
+   "bucket_start": "2026-11-17T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 209810,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-11-17T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.064285,
+   "total_tokens": 475884,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-17T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 13
+  },
+  {
+   "bucket_start": "2026-11-18T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.205349,
+   "total_tokens": 433809,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-18T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 1.881622,
+   "total_tokens": 1359936,
+   "calls": 54
+  },
+  {
+   "bucket_start": "2026-11-18T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.149921,
+   "total_tokens": 1816437,
+   "calls": 67
+  },
+  {
+   "bucket_start": "2026-11-18T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 679212,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-18T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.062485,
+   "total_tokens": 382720,
+   "calls": 23
+  },
+  {
+   "bucket_start": "2026-11-18T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-19T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 0.395183,
+   "total_tokens": 451692,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-19T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.402216,
+   "total_tokens": 459288,
+   "calls": 24
+  },
+  {
+   "bucket_start": "2026-11-19T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 649188,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-19T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.033475,
+   "total_tokens": 263950,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-11-19T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 4
+  },
+  {
+   "bucket_start": "2026-11-20T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.354346,
+   "total_tokens": 939300,
+   "calls": 60
+  },
+  {
+   "bucket_start": "2026-11-20T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.526794,
+   "total_tokens": 326458,
+   "calls": 19
+  },
+  {
+   "bucket_start": "2026-11-20T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 612171,
+   "calls": 21
+  },
+  {
+   "bucket_start": "2026-11-20T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 16
+  },
+  {
+   "bucket_start": "2026-11-21T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.473406,
+   "total_tokens": 948450,
+   "calls": 30
+  },
+  {
+   "bucket_start": "2026-11-21T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.153151,
+   "total_tokens": 383085,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-21T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 535272,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-21T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.075104,
+   "total_tokens": 701504,
+   "calls": 16
+  },
+  {
+   "bucket_start": "2026-11-22T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.456488,
+   "total_tokens": 1020114,
+   "calls": 27
+  },
+  {
+   "bucket_start": "2026-11-22T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 0.6561,
+   "total_tokens": 415566,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-22T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.37065,
+   "total_tokens": 274974,
+   "calls": 14
+  },
+  {
+   "bucket_start": "2026-11-22T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 376260,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-11-23T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.344924,
+   "total_tokens": 960960,
+   "calls": 33
+  },
+  {
+   "bucket_start": "2026-11-23T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 4.119991,
+   "total_tokens": 1232244,
+   "calls": 78
+  },
+  {
+   "bucket_start": "2026-11-23T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 246336,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-23T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.019523,
+   "total_tokens": 100295,
+   "calls": 5
+  },
+  {
+   "bucket_start": "2026-11-23T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-11-24T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.231469,
+   "total_tokens": 588348,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-24T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.143639,
+   "total_tokens": 1251744,
+   "calls": 78
+  },
+  {
+   "bucket_start": "2026-11-24T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 926142,
+   "calls": 21
+  },
+  {
+   "bucket_start": "2026-11-24T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.016743,
+   "total_tokens": 198760,
+   "calls": 5
+  },
+  {
+   "bucket_start": "2026-11-24T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 3
+  },
+  {
+   "bucket_start": "2026-11-25T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.265371,
+   "total_tokens": 793506,
+   "calls": 42
+  },
+  {
+   "bucket_start": "2026-11-25T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 1.419336,
+   "total_tokens": 671184,
+   "calls": 36
+  },
+  {
+   "bucket_start": "2026-11-25T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.735942,
+   "total_tokens": 665736,
+   "calls": 24
+  },
+  {
+   "bucket_start": "2026-11-25T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.038722,
+   "total_tokens": 257112,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-25T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-11-26T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 4.255668,
+   "total_tokens": 2797440,
+   "calls": 60
+  },
+  {
+   "bucket_start": "2026-11-26T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 557874,
+   "calls": 27
+  },
+  {
+   "bucket_start": "2026-11-26T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 2
+  },
+  {
+   "bucket_start": "2026-11-27T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.51765,
+   "total_tokens": 1413210,
+   "calls": 30
+  },
+  {
+   "bucket_start": "2026-11-27T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.336241,
+   "total_tokens": 482692,
+   "calls": 28
+  },
+  {
+   "bucket_start": "2026-11-27T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 2
+  },
+  {
+   "bucket_start": "2026-11-28T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.596265,
+   "total_tokens": 682650,
+   "calls": 30
+  },
+  {
+   "bucket_start": "2026-11-28T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 1.28285,
+   "total_tokens": 1024086,
+   "calls": 42
+  },
+  {
+   "bucket_start": "2026-11-28T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.711006,
+   "total_tokens": 397881,
+   "calls": 33
+  },
+  {
+   "bucket_start": "2026-11-28T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 264376,
+   "calls": 8
+  },
+  {
+   "bucket_start": "2026-11-28T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 6
+  },
+  {
+   "bucket_start": "2026-11-29T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.218784,
+   "total_tokens": 569538,
+   "calls": 27
+  },
+  {
+   "bucket_start": "2026-11-29T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.762904,
+   "total_tokens": 2256292,
+   "calls": 67
+  },
+  {
+   "bucket_start": "2026-11-29T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 862953,
+   "calls": 21
+  },
+  {
+   "bucket_start": "2026-11-29T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.11716,
+   "total_tokens": 514872,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-30T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.567333,
+   "total_tokens": 1733472,
+   "calls": 39
+  },
+  {
+   "bucket_start": "2026-11-30T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 0.677743,
+   "total_tokens": 744930,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-11-30T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.193031,
+   "total_tokens": 1596798,
+   "calls": 57
+  },
+  {
+   "bucket_start": "2026-11-30T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 218412,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-12-01T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.145868,
+   "total_tokens": 2268486,
+   "calls": 54
+  },
+  {
+   "bucket_start": "2026-12-01T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.189979,
+   "total_tokens": 2085040,
+   "calls": 67
+  },
+  {
+   "bucket_start": "2026-12-01T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.078795,
+   "total_tokens": 534957,
+   "calls": 23
+  },
+  {
+   "bucket_start": "2026-12-01T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 14
+  },
+  {
+   "bucket_start": "2026-12-02T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.77588,
+   "total_tokens": 1001598,
+   "calls": 39
+  },
+  {
+   "bucket_start": "2026-12-02T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 164970,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-12-03T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.366034,
+   "total_tokens": 373878,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-12-03T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.054379,
+   "total_tokens": 1398492,
+   "calls": 54
+  },
+  {
+   "bucket_start": "2026-12-03T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 469008,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-12-03T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-12-04T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 3.81998,
+   "total_tokens": 2149758,
+   "calls": 78
+  },
+  {
+   "bucket_start": "2026-12-04T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.229151,
+   "total_tokens": 334926,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-12-04T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.10349,
+   "total_tokens": 935571,
+   "calls": 23
+  },
+  {
+   "bucket_start": "2026-12-04T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 13
+  },
+  {
+   "bucket_start": "2026-12-05T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.921434,
+   "total_tokens": 2627472,
+   "calls": 67
+  },
+  {
+   "bucket_start": "2026-12-05T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 1146254,
+   "calls": 29
+  },
+  {
+   "bucket_start": "2026-12-05T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.082057,
+   "total_tokens": 415086,
+   "calls": 21
+  },
+  {
+   "bucket_start": "2026-12-05T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-12-06T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.365427,
+   "total_tokens": 1167885,
+   "calls": 27
+  },
+  {
+   "bucket_start": "2026-12-06T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 3.919406,
+   "total_tokens": 1238562,
+   "calls": 78
+  },
+  {
+   "bucket_start": "2026-12-06T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.040192,
+   "total_tokens": 205640,
+   "calls": 10
+  },
+  {
+   "bucket_start": "2026-12-06T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 14
+  },
+  {
+   "bucket_start": "2026-12-07T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.130826,
+   "total_tokens": 243804,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-12-07T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 0.916376,
+   "total_tokens": 467736,
+   "calls": 24
+  },
+  {
+   "bucket_start": "2026-12-07T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 1.127358,
+   "total_tokens": 1296336,
+   "calls": 48
+  },
+  {
+   "bucket_start": "2026-12-07T00:00:00Z",
+   "provider": "openai",
+   "cost_usd": 0.048449,
+   "total_tokens": 288060,
+   "calls": 12
+  },
+  {
+   "bucket_start": "2026-12-08T00:00:00Z",
+   "provider": "anthropic",
+   "cost_usd": 0.503618,
+   "total_tokens": 1554264,
+   "calls": 36
+  },
+  {
+   "bucket_start": "2026-12-08T00:00:00Z",
+   "provider": "claude_code",
+   "cost_usd": 2.310682,
+   "total_tokens": 1897920,
+   "calls": 48
+  },
+  {
+   "bucket_start": "2026-12-08T00:00:00Z",
+   "provider": "codex_cli",
+   "cost_usd": 0.227805,
+   "total_tokens": 202572,
+   "calls": 9
+  },
+  {
+   "bucket_start": "2026-12-08T00:00:00Z",
+   "provider": "groq",
+   "cost_usd": 0.0,
+   "total_tokens": 806274,
+   "calls": 18
+  },
+  {
+   "bucket_start": "2026-12-08T00:00:00Z",
+   "provider": "replay",
+   "cost_usd": 0.0,
+   "total_tokens": 0,
+   "calls": 16
+  }
+ ],
+ "by_job": [
+  {
+   "job_id": "job_01JPROC7Q2",
+   "title": "Procure door hardware package, Level 3",
+   "project": "tower-b",
+   "cost_usd": 43.293176,
+   "total_tokens": 52822957,
+   "calls": 1914
+  },
+  {
+   "job_id": "job_01JSUBM4K8",
+   "title": "Chase late submittals for curtain wall",
+   "project": "tower-b",
+   "cost_usd": 23.614459,
+   "total_tokens": 28812522,
+   "calls": 1044
+  },
+  {
+   "job_id": "job_01JPROC9X1",
+   "title": "Procure rebar for podium slab",
+   "project": "harbour-yard",
+   "cost_usd": 11.80723,
+   "total_tokens": 14406261,
+   "calls": 522
+  }
+ ],
+ "unpriced": [
+  {
+   "model": "llama-4-scout",
+   "provider": "groq",
+   "calls": 356,
+   "total_tokens": 11672752
+  }
+ ]
+}

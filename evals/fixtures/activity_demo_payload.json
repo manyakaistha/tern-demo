@@ -375,7 +375,7 @@
     {
      "id": "node:rfq_send:V-B",
      "kind": "node",
-     "label": "Send quote request \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Send quote request \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:28.114Z",
      "ended_at": "2026-12-06T11:55:28.138Z",
@@ -460,7 +460,7 @@
      "started_at": "2026-12-06T11:55:28.140Z",
      "ended_at": "2026-12-06T11:55:28.140Z",
      "duration_ms": 0,
-     "detail": "quote:Meridian Power Systems (SYNTHETIC)",
+     "detail": "quote:Tarnhollow Power Systems (SYNTHETIC)",
      "meta": {
       "seq": 55,
       "event_type": "ARTIFACT_INGESTED"
@@ -557,7 +557,7 @@
     {
      "id": "node:await_quote:V-B",
      "kind": "node",
-     "label": "Wait for quote \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Wait for quote \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:28.152Z",
      "ended_at": "2026-12-06T11:55:28.164Z",
@@ -655,7 +655,7 @@
     {
      "id": "node:remind_gate:V-B",
      "kind": "node",
-     "label": "Decide whether to send a reminder \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Decide whether to send a reminder \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:28.172Z",
      "ended_at": "2026-12-06T11:55:28.174Z",
@@ -749,7 +749,7 @@
     {
      "id": "node:remind:V-B",
      "kind": "node",
-     "label": "Send reminder \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Send reminder \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:28.181Z",
      "ended_at": "2026-12-06T11:55:28.182Z",
@@ -800,7 +800,7 @@
     {
      "id": "node:await_quote_2:V-B",
      "kind": "node",
-     "label": "Wait for reminder reply \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Wait for reminder reply \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:28.187Z",
      "ended_at": "2026-12-06T11:55:28.195Z",
@@ -902,7 +902,7 @@
     {
      "id": "node:await_quote_final:V-B",
      "kind": "node",
-     "label": "Wait for final reply \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Wait for final reply \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:28.199Z",
      "ended_at": "2026-12-06T11:55:28.205Z",
@@ -1060,7 +1060,7 @@
     {
      "id": "node:quote:V-B",
      "kind": "node",
-     "label": "Review vendor quote \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Review vendor quote \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:30.369Z",
      "ended_at": "2026-12-06T11:55:31.080Z",
@@ -1293,7 +1293,7 @@
     {
      "id": "node:schedule_risk:V-B",
      "kind": "node",
-     "label": "Forecast delivery \u00b7 Meridian Power Systems (SYNTHETIC)",
+     "label": "Forecast delivery \u00b7 Tarnhollow Power Systems (SYNTHETIC)",
      "status": "done",
      "started_at": "2026-12-06T11:55:31.081Z",
      "ended_at": "2026-12-06T11:55:31.759Z",

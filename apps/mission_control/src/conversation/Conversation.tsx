@@ -3,17 +3,23 @@ import { TernMark } from "../brand/TernMark";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../shell/Icon";
+import { UnrestrictedBadge } from "../settings/UnrestrictedMode";
+import { ConnectorLogo } from "../settings/ConnectorLogo";
 import { decisionNeeded, workspaceCopy, WorkspaceText, workspaceTime } from "../ui";
 import { ActionCard, ReceiptView } from "./ActionCard";
 import {
-  AssistantError, call, isReview, post, summaryOf, supplierNamesFor, transcribe,
+  AssistantError, call, isReview, UNAVAILABLE, post, summaryOf, supplierNamesFor, transcribe,
   type Brief, type ChatAction, type Context, type InputMode, type Reply,
   type Routine, type StoredMessage, type Suggestion, type Thread,
 } from "./assistant";
 import { ArrowDownGlyph, CircleButton, StopGlyph } from "./CircleButton";
+import { ConnectModelLink } from "./ConnectModelLink";
 import { useVoiceSession } from "./useVoiceSession";
 import { VoicePill } from "./VoicePill";
 import { VoiceSim } from "./VoiceSim";
+
+const CONNECTOR_NAMES: Record<string, string> = { gmail: "Gmail", m365: "Outlook", slack: "Slack", jira: "Jira", linear: "Linear", custom: "custom server" };
+const connectorName = (id: string) => CONNECTOR_NAMES[id] ?? id;
 
 type Turn = {
   id: string;
@@ -122,6 +128,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
   const form = useRef<HTMLFormElement>(null);
   const pendingVoice = useRef<HTMLDivElement>(null);
   const pendingHovered = useRef(false);
+  const pendingFocused = useRef(false);
   const scroll = useRef<HTMLDivElement>(null);
   const newestReply = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -275,19 +282,24 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
   }, [inThread]);
 
   useLayoutEffect(() => {
+    const mic = form.current?.querySelector<HTMLButtonElement>(".voice-gem-button");
     if (voice.state !== "pending-send") {
       pendingHovered.current = false;
+      // The strip empties when the message goes or is dropped: keep keyboard focus on the mic, not <body>.
+      const active = document.activeElement;
+      if (pendingFocused.current && (!active || active === document.body || pendingVoice.current?.contains(active))) {
+        mic?.focus({ preventScroll: true });
+      }
+      pendingFocused.current = false;
       return;
     }
-    const mic = form.current?.querySelector<HTMLButtonElement>(".voice-gem-button");
     const hovered = Boolean(pendingVoice.current?.matches(":hover"));
     pendingHovered.current = hovered;
     if (hovered) voice.pausePending(true);
+    // Keyboard users land on the strip (Enter sends now, Esc cancels, Tab reaches Cancel/Edit/Send). Focus on the
+    // strip itself does not hold the countdown, so finishing with Enter still auto-sends.
     if (document.activeElement === mic && mic?.matches(":focus-visible")) {
       pendingVoice.current?.focus({ preventScroll: true });
-    }
-    if (pendingVoice.current?.contains(document.activeElement)) {
-      voice.pausePending(true);
     }
   }, [voice.state]);
 
@@ -454,7 +466,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
       const errorMessage = abort.signal.aborted
         ? "Response stopped."
         : error instanceof AssistantError && error.status === 503
-          ? `${PRODUCT_NAME} can’t answer right now.`
+          ? UNAVAILABLE
           : (error as Error).message;
       patch((s) => ({ ...s, turns: s.turns.map((t) => t.id === turn.id ? { ...t, error: errorMessage } : t) }));
       if (!abort.signal.aborted && error instanceof AssistantError && error.code === "STALE") {
@@ -527,9 +539,10 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
     setAnnouncement("");
     input.current?.focus({ preventScroll: true });
   };
-  // Tap or Enter: end the turn and send what was said. Esc (cancelVoice) discards it.
-  const finishVoice = () => {
-    voice.finish();
+  // Tap: end the turn, then the short pending window (Cancel/Edit). Enter (sendNow): send as soon as transcribed.
+  // Esc (cancelVoice) discards it.
+  const finishVoice = (sendNow = false) => {
+    voice.finish(sendNow);
     form.current?.querySelector<HTMLButtonElement>(".voice-gem-button, .voice-cover-hit")?.focus({ preventScroll: true });
   };
   const cancelVoice = () => {
@@ -549,10 +562,24 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
   const content = (
     <div className={`conversation ${inThread ? "is-thread" : "is-stage"}${drawer ? " is-contextual" : ""}`}
       onKeyDown={(event) => {
-        if (event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && voice.state === "listening") {
+        const plainEnter = event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
+        if (plainEnter && voice.state === "listening") {
           event.preventDefault();
           event.stopPropagation();
-          finishVoice();
+          finishVoice(true);
+          return;
+        }
+        if (plainEnter && voice.state === "transcribing") {
+          event.preventDefault();
+          event.stopPropagation();
+          voice.sendWhenReady();
+          return;
+        }
+        // In the pending window, Enter sends now, except on the Cancel/Edit/Send buttons, which keep their own action.
+        if (plainEnter && voice.state === "pending-send" && !(event.target instanceof HTMLButtonElement)) {
+          event.preventDefault();
+          event.stopPropagation();
+          voice.sendPendingNow();
           return;
         }
         if (event.key === "Escape" && ["listening", "transcribing", "pending-send"].includes(voice.state)) {
@@ -565,6 +592,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
       {drawer && (
         <header className="context-chat-heading">
           <div><strong>{job || `Ask ${PRODUCT_NAME}`}</strong><p><WorkspaceText text={[{ hitl: "Requests", summary: "Job overview", citations: "Evidence", dag: "Workflow", actions: "Inbox" }[context.view] ?? context.view, request?.display_title || request?.title || (context.request_id ? "Review request" : "")].filter(Boolean).join(" · ")} suppliers={suppliers} /></p></div>
+          <UnrestrictedBadge />
           <button type="button" className="btn ghost icon-only" aria-label="Close chat" onClick={onClose}><Icon name="close" /></button>
         </header>
       )}
@@ -643,6 +671,16 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
                 {turn.answer ? (
                   <div className="amber-message">
                     <header className="answer-meta"><TernMark size={24} /><strong>{PRODUCT_NAME}</strong></header>
+                    {!!turn.answer.connectors_used?.length && (
+                      <p className="connectors-used" aria-label="Connected apps used for this answer">
+                        {turn.answer.connectors_used.map((u, i) => (
+                          <span key={i} className={`connector-used-chip${u.ok ? "" : " failed"}`}>
+                            <ConnectorLogo id={u.connector} label={connectorName(u.connector)} size="sm" />
+                            Used {connectorName(u.connector)} · <span className="mono">{u.tool}</span>{u.ok ? "" : " (failed)"}
+                          </span>
+                        ))}
+                      </p>
+                    )}
                     {!executed.length && !tapped.length && !outcomeOnly && summaryOf(turn.answer) && <p className="answer-summary"><WorkspaceText text={chatCopy(summaryOf(turn.answer))} suppliers={suppliers} /></p>}
                     {receipts.map(({ receipt, outcome }, index) =>
                       <ReceiptView key={index} receipt={receipt} summary={outcome?.text || (receipt.status === "APPROVED" ? "Approval recorded." : undefined)} suppliers={suppliers} />)}
@@ -701,7 +739,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
                   </div>
                 ) : turn.error ? (
                   <div className="chat-error" role="alert">
-                    <p>{turn.error}</p>
+                    <p>{turn.error}{turn.error === UNAVAILABLE && <> <ConnectModelLink /></>}</p>
                     <button type="button" className="btn small" disabled={pending} onClick={() => void send(turn.question, turn.inputMode, turn, turn.routine)}>Retry</button>
                   </div>
                 ) : <p className="assistant-working" role="status"><span className="working-dot" />Reading your workspace…</p>}
@@ -724,7 +762,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
           covered={voiceCovered}
           disabled={brief?.status?.voice.available === false && voice.state !== "speaking" && voice.state !== "pending-send"}
           onActivate={activateVoice}
-          onStop={voice.state === "listening" ? finishVoice : cancelVoice}
+          onStop={voice.state === "listening" ? () => finishVoice() : cancelVoice}
           composerRef={form}
         />
         <textarea ref={input} inert={voiceCovered} aria-hidden={voiceCovered || undefined} aria-label={`Message ${PRODUCT_NAME}`} placeholder={context.job_id ? "Ask about this job…" : `Message ${PRODUCT_NAME}…`} rows={1} maxLength={8000} value={session.draft}
@@ -741,9 +779,23 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
         />
         <div ref={pendingVoice} className="voice-status" data-active={voice.state === "pending-send" ? "true" : undefined} inert={voiceCovered} aria-hidden={voiceCovered || undefined}
           tabIndex={voice.state === "pending-send" ? -1 : undefined}
-          onFocus={() => voice.pausePending(true)}
+          // Hold the countdown while a control inside the strip (Cancel/Edit/Send) has focus, or the pointer is over it.
+          onFocus={(event) => {
+            pendingFocused.current = true;
+            if (event.target !== event.currentTarget) voice.pausePending(true);
+          }}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget) && !pendingHovered.current) voice.pausePending(false);
+            const next = event.relatedTarget;
+            if (next && !event.currentTarget.contains(next)) pendingFocused.current = false;
+            const controlFocused = next !== event.currentTarget && event.currentTarget.contains(next);
+            if (!controlFocused && !pendingHovered.current) voice.pausePending(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.repeat && event.target === event.currentTarget && voice.state === "pending-send") {
+              event.preventDefault();
+              event.stopPropagation();
+              voice.sendPendingNow();
+            }
           }}
           onPointerEnter={(event) => {
             if (event.pointerType === "touch") return;
@@ -752,9 +804,10 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
           }}
           onPointerLeave={(event) => {
             pendingHovered.current = false;
-            if (!event.currentTarget.contains(document.activeElement)) voice.pausePending(false);
+            const active = document.activeElement;
+            if (active === event.currentTarget || !event.currentTarget.contains(active)) voice.pausePending(false);
           }}>
-          <span className="voice-status-text" aria-live="polite" aria-atomic="true">{voice.state === "pending-send" ? `Sending… ${voice.pendingText}` : ""}</span>
+          <span className="voice-status-text" aria-live="polite" aria-atomic="true">{voice.state === "pending-send" ? `${voice.pendingPaused ? "Paused ·" : "Sending…"} ${voice.pendingText}` : ""}</span>
           {voice.state === "pending-send" && <>
             <button type="button" className="btn small" onClick={cancelVoice}>Cancel</button>
             <button type="button" className="btn small" onClick={() => {
@@ -762,6 +815,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
               patch((s) => ({ ...s, draftMode: "voice", draft: [s.draft.trim(), text].filter(Boolean).join(" ") }));
               requestAnimationFrame(() => input.current?.focus());
             }}>Edit</button>
+            <button type="button" className="btn small" onClick={() => voice.sendPendingNow()}>Send</button>
           </>}
         </div>
         <div className="composer-controls" inert={voiceCovered} aria-hidden={voiceCovered || undefined}>
@@ -772,7 +826,7 @@ export function Conversation({ visible, drawer, context, jobTitle, historySlot, 
             : <CircleButton size="send" tone="primary" type="submit" className="chat-send" disabled={!session.draft.trim() || !available} aria-label="Send message"><Icon name="send" /></CircleButton>}
         </div>
         {(!available || voice.error || brief?.status?.voice.available === false) && <p className="composer-note chat-error" role="status">
-          {!available ? `${PRODUCT_NAME} can’t answer right now` : voice.error || "Voice is unavailable"}
+          {!available ? <ConnectModelLink /> : voice.error || "Voice is unavailable"}
         </p>}
       </form>
       <VoiceSim disabled={busy || !available} onSay={(said) => { voiceCleanup.current.stopSpeaking(); sendVoice.current(said); }} />

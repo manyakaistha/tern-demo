@@ -12,6 +12,7 @@ import sqlite3
 import json
 import re
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
 from secrets import compare_digest
 from typing import Any
 from urllib.parse import parse_qs
@@ -24,11 +25,35 @@ from amber_harness.core import EngineError
 from amberd.identity.budgets import Budgets, RateLimited
 from amberd.identity.mandates import Authorizer
 from amberd.identity.models import (
-    ActionSpec, AuthError, AuthorizationError, Permission, Principal, WILDCARD_PROJECT,
+    ActionSpec, AuthError, AuthorizationError, Permission, Principal, Role, WILDCARD_PROJECT,
 )
 from amberd.identity.sso import OidcVerifier, principal_for
 from amberd.identity.store import IdentityStore
 from amberd.workspace_store import MAX_ATTACHMENT_BYTES
+
+
+USAGE_STATE = "amber_usage_access"
+
+
+@dataclass(frozen=True)
+class UsageAccess:
+    actor: str
+    tenant: str
+    projects: dict[str, str] | None  # None is reserved for the explicit local-dev administrator
+    admin: bool = False
+
+
+def _usage_path(path: str) -> str | None:
+    path = path.removeprefix("/api").rstrip("/")
+    return path if path in ("/v1/usage", "/v1/usage/prices") else None
+
+OAUTH_CALLBACK_PATH = "/api/workspace/connectors/oauth/callback"
+
+
+def _is_oauth_callback(scope: Scope) -> bool:
+    """The provider's browser redirect carries no bearer token; its single-use ``state`` (issued by an authenticated
+    ``oauth/start``, 10 minute TTL) is the credential."""
+    return scope["method"] == "GET" and scope["path"] == OAUTH_CALLBACK_PATH
 
 
 class BearerAuth:
@@ -46,6 +71,9 @@ class BearerAuth:
         if scope["type"] != "http":  # amberd serves no websockets; refuse rather than pass through
             await send({"type": "websocket.close", "code": 1008})
             return
+        if _is_oauth_callback(scope):
+            await self.app(scope, receive, send)
+            return
         authorizations = [
             value for name, value in scope["headers"] if name.lower() == b"authorization"
         ]
@@ -56,6 +84,8 @@ class BearerAuth:
                                     headers={"WWW-Authenticate": "Bearer"})
             await response(scope, receive, send)
             return
+        if _usage_path(scope["path"]):
+            scope["state"] = {**(scope.get("state") or {}), USAGE_STATE: UsageAccess("legacy_static", "default", None, True)}
         await self.app(scope, receive, send)
 
 
@@ -107,8 +137,10 @@ def _rest_route(method: str, path: str) -> tuple[Permission | None, str | None, 
     parts = [p for p in path.split("/") if p][1:]  # drop "api"
     if parts[:1] == ["assistant"]:
         rest = parts[1:]
+        if method == "PUT" and rest == ["autonomy"]:  # switches off human approvals for the tenant: approvers/admins only
+            return Permission.APPROVE_ACTION, "ADMIN_ANY", None  # held in at least one visible project
         if (
-            (method == "GET" and rest in (["brief"], ["threads"], ["routines"], ["speak", "status"]))
+            (method == "GET" and rest in (["autonomy"], ["brief"], ["threads"], ["routines"], ["speak", "status"]))
             or (method in ("GET", "DELETE") and len(rest) == 2 and rest[0] == "threads")
             or (method == "POST" and (
                 rest in (["chat"], ["transcribe"], ["speak"], ["voice", "simulate"], ["routines", "detect"])
@@ -120,8 +152,19 @@ def _rest_route(method: str, path: str) -> tuple[Permission | None, str | None, 
         ):
             return Permission.READ, "MEMBER", None
         raise _Deny(403, "ROUTE_NOT_ALLOWED", "assistant route is not available")
+    if parts[:2] == ["settings", "model-connection"]:  # Settings -> Model connections: changing or testing is admin-only
+        if method == "GET" and parts == ["settings", "model-connection"]:
+            return Permission.READ, "MEMBER", None
+        if (method == "PUT" and parts == ["settings", "model-connection"]) or (
+                method == "POST" and parts == ["settings", "model-connection", "test"]):
+            return Permission.ADMIN_CONNECTIONS, "ADMIN_ANY", None
+        raise _Deny(403, "ROUTE_NOT_ALLOWED", "settings route is not available")
     if parts == ["health"]:
         return None, None, None
+    if parts == ["session"] and method == "GET":
+        return Permission.READ, "MEMBER", None
+    if parts == ["operations"] and method == "GET":
+        return Permission.ADMIN_CONNECTIONS, "ADMIN_ANY", None
     if method == "GET" and parts in (["activity"], ["activity", "stream"]):
         return Permission.READ, "ACTIVITY", None  # the handler filters to the jobs this principal may read (streams cannot be post-filtered)
     if parts == ["jobs"] and method == "GET":
@@ -137,17 +180,26 @@ def _rest_route(method: str, path: str) -> tuple[Permission | None, str | None, 
                 return Permission.READ, "LIST_ITEMS_JOB", None
             if rest == ["quarantine"]:
                 return Permission.READ, "LIST_ITEMS_PROJECT", None
-            if rest == ["mcp", "connections"]:
+            if rest in (["mcp", "connections"], ["connectors"]):
                 return Permission.READ, "LIST_CONNECTIONS", None
+            if rest == ["mcp", "tools"]:
+                return Permission.READ, "PROJECT_HDR", None  # tools of the connections in the X-Amber-Project project
             if rest == ["projects"]:
                 return Permission.READ, "LIST_PROJECTS", None
             if rest == ["connections", "health"]:
                 return Permission.ADMIN_CONNECTIONS, "ADMIN_ANY", None  # registry health is global: admins only
+        elif method == "DELETE":
+            if len(rest) == 3 and rest[:2] == ["mcp", "connections"]:
+                return Permission.ADMIN_CONNECTIONS, "mcpconn", rest[2]
         elif method == "POST":
             if rest == ["mcp", "connections"]:
                 return Permission.ADMIN_CONNECTIONS, "PROJECT_HDR", None
             if len(rest) == 4 and rest[:2] == ["mcp", "connections"] and rest[3] == "check":
                 return Permission.ADMIN_CONNECTIONS, "mcpconn", rest[2]
+            if len(rest) == 4 and rest[:2] == ["mcp", "connections"] and rest[3] == "call":
+                return Permission.UPDATE_RECORD, "mcpconn", rest[2]  # write tools are further gated by Unrestricted mode
+            if len(rest) == 4 and rest[0] == "connectors" and rest[2:] == ["oauth", "start"]:
+                return Permission.ADMIN_CONNECTIONS, "PROJECT_HDR", None
             if len(rest) == 3 and rest[0] == "quarantine" and rest[2] in ("assign", "dismiss"):
                 return Permission.UPDATE_RECORD, "quarantine", rest[1]
         raise _Deny(403, "ROUTE_NOT_ALLOWED", "route is not available to tenant-scoped principals")
@@ -155,6 +207,8 @@ def _rest_route(method: str, path: str) -> tuple[Permission | None, str | None, 
         if method == "GET":
             return Permission.READ, "job", parts[1]
         if method == "POST" and parts[2:] in (["steer"], ["external-events"], ["attachments"], ["kill"]):
+            return Permission.UPDATE_RECORD, "job", parts[1]
+        if method == "POST" and len(parts) == 5 and parts[2] == "incidents" and parts[4] == "ack":
             return Permission.UPDATE_RECORD, "job", parts[1]
         # issue #54: reconciling an UNKNOWN_OUTCOME effect and assigning an owner are approve-level decisions on the job
         if method == "POST" and len(parts) == 5 and parts[2] == "ledger" and parts[4] == "reconcile":
@@ -225,6 +279,9 @@ class IdentityAuth:
         if scope["type"] != "http":
             await send({"type": "websocket.close", "code": 1008})
             return
+        if _is_oauth_callback(scope):
+            await self.app(scope, receive, send)
+            return
         try:
             p = self._authenticate(scope)
         except AuthError:
@@ -232,7 +289,9 @@ class IdentityAuth:
             return
         try:
             if p.legacy:
-                if scope["path"].startswith("/api/assistant/"):
+                if _usage_path(scope["path"]):
+                    scope["state"] = {**(scope.get("state") or {}), USAGE_STATE: UsageAccess(p.actor, "default", None, True)}
+                if scope["path"].startswith(("/api/assistant/", "/api/settings/")):
                     scope["state"] = {**(scope.get("state") or {}), STATE_KEY: ActorScope(p.actor, p.tenant_id, None)}
                 await self.app(scope, receive, send)
                 return
@@ -256,7 +315,10 @@ class IdentityAuth:
         wrap_send, new_body, register_project, list_filter = send, body, None, None
         actor_project: str | None = None
         activity_jobs: set[str] | None = None
-        if path.startswith("/api/") or path == "/api":
+        if usage_path := _usage_path(path):
+            access = self._usage_access(p, scope, usage_path)
+            scope["state"] = {**(scope.get("state") or {}), USAGE_STATE: access}
+        elif path.startswith("/api/") or path == "/api":
             perm, kind, rid = _rest_route(method, path)
             if kind == "GLOBAL":
                 raise _Deny(403, "ROUTE_NOT_ALLOWED", "cross-tenant aggregate; tenant-scoped principals cannot read it")
@@ -317,9 +379,10 @@ class IdentityAuth:
 
                 scope["state"]["amber_assistant_authorize"] = authorize_assistant_write
                 scope["state"]["amber_assistant_register_job"] = register_assistant_job
-            if kind in ("hitl", "job", "quarantine", "PROJECT_HDR") and body and not _ATTACHMENT_PATH.fullmatch(path):
+            if kind in ("hitl", "job", "quarantine", "PROJECT_HDR", "mcpconn") and body and not _ATTACHMENT_PATH.fullmatch(path):
                 force = (("resolved_by",) if kind == "hitl" or path.endswith("/reconcile") else ("reviewer",) if kind == "quarantine"
                          else ("connected_by",) if path.endswith("/mcp/connections") else
+                         ("actor",) if path.endswith("/call") else
                          ("assigned_by",) if path.endswith("/owner") else
                          ("requested_by",) if path.endswith("/steer") else ())
                 new_body = self._stamp(p, body, force)
@@ -388,6 +451,34 @@ class IdentityAuth:
         if actors:
             scope["state"] = {**(scope.get("state") or {}), STATE_KEY_MCP: actors}
         return json.dumps(msg).encode(), create_project
+
+    def _usage_access(self, p: Principal, scope: Scope, path: str) -> UsageAccess:
+        """Resolve authorized jobs before any usage rows are aggregated."""
+        assert p.user_id
+        visible = self.store.visible_projects(p.tenant_id, p.user_id)
+        roles = {project: self.store.roles_for(p.tenant_id, p.user_id, project) for project in visible}
+        admin = any(Role.ADMIN in project_roles for project_roles in roles.values())
+        if scope["method"] == "PUT":
+            if not admin:
+                raise _Deny(403, "PERMISSION_DENIED", "price overrides require an administrator")
+            jobs = {job: project for project in visible for job in self.store.list_resources("job", p.tenant_id, [project])}
+            return UsageAccess(p.actor, p.tenant_id, jobs, True)
+
+        query = parse_qs(scope.get("query_string", b"").decode("latin-1"))
+        wanted = query.get("project", [])
+        if path == "/v1/usage" and wanted:
+            self._authorize_project_param(p, scope)
+            projects = wanted
+        elif len(visible) == 1:
+            self._authorize(p, visible[0], Permission.READ)
+            projects = visible
+        else:
+            projects = [project for project, project_roles in roles.items()
+                        if Permission.USAGE_READ in self.authorizer.rbac.permissions(project_roles)]
+            if not projects:
+                raise _Deny(403, "PERMISSION_DENIED", "workspace usage requires usage:read")
+        jobs = {job: project for project in projects for job in self.store.list_resources("job", p.tenant_id, [project])}
+        return UsageAccess(p.actor, p.tenant_id, jobs, admin)
 
     def _header_project(self, p: Principal, scope: Scope) -> str:
         """The project a create/connect request targets (X-Amber-Project): 404 when it is not in the caller's tenant."""

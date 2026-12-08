@@ -93,7 +93,7 @@ Sources were fetched on 2026-11-24; full notes are in `research/01-hackathon-kay
 
 The numbers in this table come from `fixtures/ground_truth.json`, computed by `tools/compute_ground_truth.py`:
 
-| | V-A Northline | V-B Meridian | V-C Cobalt |
+| | V-A Northline | V-B Tarnhollow | V-C Cobalt |
 |---|---|---|---|
 | Face value (printed) | **$1,128,400** (lowest; typo) | $1,241,750 | $1,329,000 |
 | Line-item sum | $1,182,400 (Δ $54,000) | $1,241,750 → Rev B $1,294,350 | $1,329,000 |
